@@ -2492,6 +2492,29 @@ const assignCommsSearch = document.getElementById("assign-comms-search");
 let assignCommsCode = null;
 let assignCommsBatch = null; // "am" | "pm" of the clicked cell (decides services for new check-ins)
 
+// History of who held which comms code on past days: commsHistory[code][volunteerId] = { count, last }
+let commsHistory = null;
+let commsHistoryLoading = false;
+function loadCommsHistory() {
+  if (commsHistory || commsHistoryLoading) return;
+  commsHistoryLoading = true;
+  db.ref("logs").once("value", (snap) => {
+    const h = {};
+    Object.entries(snap.val() || {}).forEach(([date, dateLogs]) => {
+      if (date === todayDate) return;
+      Object.values(dateLogs || {}).forEach((l) => {
+        if (!l || !l.volunteerId || !l.commsId || l.commsId === "NONE" || l.status === "pending") return;
+        const e = ((h[l.commsId] = h[l.commsId] || {})[l.volunteerId] = h[l.commsId][l.volunteerId] || { count: 0, last: "" });
+        e.count++;
+        if (date > e.last) e.last = date;
+      });
+    });
+    commsHistory = h;
+    commsHistoryLoading = false;
+    if (assignCommsModal && !assignCommsModal.classList.contains("hidden")) renderAssignCommsList();
+  }, () => { commsHistory = {}; commsHistoryLoading = false; });
+}
+
 function renderAssignCommsList() {
   const list = document.getElementById("assign-comms-list");
   const code = assignCommsCode;
@@ -2517,12 +2540,23 @@ function renderAssignCommsList() {
 
   // Suggestions (no query): registered, not checked in, active, whose team matches this comms' segment
   const seg = ((commsByCode[code] || {}).segment || "").toLowerCase();
-  const suggested = !q && seg
+  const eligible = (v) => !checkedInIds.has(v.id) && (!v.status || v.status === "Active") && !/inactive/i.test(v.remarks || "");
+  const hist = (commsHistory && commsHistory[code]) || {};
+  const byHistory = !q
     ? allVolunteers
-        .filter((v) => !checkedInIds.has(v.id) && (!v.status || v.status === "Active") && !/inactive/i.test(v.remarks || "") && (v.team || "").toLowerCase().includes(seg))
-        .sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+        .filter((v) => eligible(v) && hist[v.id])
+        .sort((a, b) => hist[b.id].count - hist[a.id].count || hist[b.id].last.localeCompare(hist[a.id].last) || (a.name || "").localeCompare(b.name || ""))
         .slice(0, 8)
     : [];
+  const histIds = new Set(byHistory.map((v) => v.id));
+  const byTeam = !q && seg
+    ? allVolunteers
+        .filter((v) => eligible(v) && !histIds.has(v.id) && (v.team || "").toLowerCase().includes(seg))
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+        .slice(0, 8 - byHistory.length)
+    : [];
+  const suggested = [...byHistory, ...byTeam];
+  if (!q) loadCommsHistory();
 
   list.innerHTML = "";
   if (!rows.length && !others.length && !suggested.length) {
@@ -2530,13 +2564,13 @@ function renderAssignCommsList() {
     return;
   }
   const heading = (t) => { const h = document.createElement("p"); h.className = "text-[9px] font-bold uppercase tracking-widest text-neutral-500 pt-2 pb-1"; h.textContent = t; list.appendChild(h); };
-  const registeredBtn = (v, tag) => {
+  const registeredBtn = (v, tag, tagColor) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.dataset.volunteerId = v.id;
     btn.className = "w-full text-left px-3 py-2 rounded-lg text-xs bg-neutral-800/60 text-neutral-300 hover:bg-neutral-700 hover:text-white flex items-center gap-2 transition";
     const nick = v.nickname ? ` (${escapeHtml(v.nickname)})` : "";
-    btn.innerHTML = `<span class="flex-1 min-w-0"><span class="block font-semibold truncate">${escapeHtml(v.name)}${nick}</span><span class="block text-[10px] text-neutral-500 truncate">${escapeHtml(v.team || "No team")}${v.status && v.status !== "Active" ? " · " + escapeHtml(v.status) : ""}</span></span><span class="text-[9px] text-sky-400">${tag} · ${escapeHtml(code)}</span>`;
+    btn.innerHTML = `<span class="flex-1 min-w-0"><span class="block font-semibold truncate">${escapeHtml(v.name)}${nick}</span><span class="block text-[10px] text-neutral-500 truncate">${escapeHtml(v.team || "No team")}${v.status && v.status !== "Active" ? " · " + escapeHtml(v.status) : ""}</span></span><span class="text-[9px] ${tagColor || "text-sky-400"} text-right">${tag}</span>`;
     btn.addEventListener("click", () => {
       assignCommsModal.classList.add("hidden");
       checkInVolunteerToComms(v, code, assignCommsBatch);
@@ -2544,8 +2578,19 @@ function renderAssignCommsList() {
     list.appendChild(btn);
   };
   if (suggested.length) {
-    heading(`Suggested · ${(commsByCode[code] || {}).segment} team`);
-    suggested.forEach((v) => registeredBtn(v, "Suggested"));
+    if (byHistory.length) {
+      heading(`Suggested · usual for ${code}`);
+      byHistory.forEach((v) => {
+        const h = hist[v.id];
+        const d = new Date(h.last + "T00:00:00");
+        const when = isNaN(d) ? h.last : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        registeredBtn(v, `Held ${h.count}x · last ${when}`, "text-emerald-400");
+      });
+    }
+    if (byTeam.length) {
+      heading(`Suggested · ${(commsByCode[code] || {}).segment} team`);
+      byTeam.forEach((v) => registeredBtn(v, `Suggested · ${escapeHtml(code)}`));
+    }
   }
   if ((rows.length && others.length) || (rows.length && suggested.length)) heading("Checked in");
   rows.forEach((l) => {
@@ -2576,7 +2621,7 @@ function renderAssignCommsList() {
 
   if (others.length) {
     heading("Registered · not checked in");
-    others.forEach((v) => registeredBtn(v, "Check in"));
+    others.forEach((v) => registeredBtn(v, `Check in · ${escapeHtml(code)}`));
   }
 }
 
