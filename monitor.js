@@ -326,11 +326,9 @@ function segStripe(c) {
 // Small "ACCESS" note for comms that come with an access card (inline = inside list row text)
 function accessNote(c, inline) {
   if (!c.accessCard) return "";
-  if (inline) return `<span data-access title="Comes with an access card" class="text-[7px] leading-none font-extrabold uppercase tracking-wide bg-yellow-400 text-neutral-900 rounded px-1 py-0.5 ml-1.5 align-middle">Access</span>`;
-  // Cells: "ACCESS" tag on wider screens, small yellow dot on phones (so it never covers the code)
-  return `<div data-access title="Comes with an access card" class="absolute top-1 right-1 z-10">` +
-    `<span class="hidden sm:inline text-[7px] leading-none font-extrabold uppercase tracking-wide bg-yellow-400 text-neutral-900 rounded px-1 py-0.5">Access</span>` +
-    `<span class="sm:hidden block w-2 h-2 rounded-full bg-yellow-400"></span></div>`;
+  // Quiet marker: small muted yellow dot, tooltip explains it
+  if (inline) return `<span data-access title="Comes with an access card" class="inline-block w-1.5 h-1.5 rounded-full bg-yellow-400/70 ml-1.5 align-middle"></span>`;
+  return `<div data-access title="Comes with an access card" class="absolute top-1.5 right-1.5 z-10 w-1.5 h-1.5 rounded-full bg-yellow-400/70"></div>`;
 }
 function segText(c) {
   return `color:${commsSegmentColors[c.segment] || "#737373"}`;
