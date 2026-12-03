@@ -345,7 +345,8 @@ function commsHasAccessCard(code) {
 }
 function groupedCommsHtml(cellFn, batchMap, queueMap, gridClass) {
   return Object.keys(commsGroupLabels).map((g) => {
-    const cells = allComms.filter((c) => c.group === g).map((c) => cellFn(c, batchMap, queueMap)).join("");
+    // wrapper keeps the grid layout (display: contents) and makes every cell clickable to assign a volunteer
+    const cells = allComms.filter((c) => c.group === g).map((c) => `<div data-assign-code="${c.code}" title="Click to assign a volunteer" class="contents cursor-pointer">${cellFn(c, batchMap, queueMap)}</div>`).join("");
     return `<div class="text-[9px] font-bold uppercase tracking-widest text-neutral-500 mb-1 mt-1">${commsGroupLabels[g]}</div><div class="${gridClass} mb-2">${cells}</div>`;
   }).join("");
 }
@@ -1389,7 +1390,7 @@ function renderCommsView(map) {
       if (active._isPending) {
         const pPos = active._queuePos || 2;
         const pTotal = active._queueTotal || 2;
-        return `<tr class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50 opacity-75">
+        return `<tr data-assign-code="${c.code}" title="Click to assign a volunteer" style="cursor:pointer" class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50 opacity-75">
           <td class="px-4 py-2" style="${segBorder(c)}"><span class="material-icons-round text-amber-500" style="font-size:9px">pending</span></td>
           <td class="px-4 py-2"><span class="font-mono font-bold text-amber-400 text-xs">${c.code}</span><span class="text-[9px] font-bold text-amber-500 font-mono bg-amber-500/10 px-1.5 py-0.5 rounded-full ml-1">#${pPos} of ${pTotal}</span></td>
           <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
@@ -1402,7 +1403,7 @@ function renderCommsView(map) {
       const queuedName = queued ? (volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0]) : null;
       const qTotal = active._queueTotal || 1;
       const posBadge = qTotal > 1 ? `<span class="text-[9px] font-bold text-green-500 font-mono bg-green-500/10 px-1.5 py-0.5 rounded-full ml-1">#1 of ${qTotal}</span>` : "";
-      return `<tr class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50">
+      return `<tr data-assign-code="${c.code}" title="Click to assign a volunteer" style="cursor:pointer" class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50">
         <td class="px-4 py-2" style="${segBorder(c)}"><span class="inline-block w-2 h-2 rounded-full bg-green-400 animate-pulse"></span></td>
         <td class="px-4 py-2"><button class="comms-history-btn font-mono font-bold text-white bg-neutral-800 hover:bg-neutral-700 px-2 py-0.5 rounded text-xs transition cursor-pointer" data-comms="${c.code}">${c.code}</button>${posBadge}</td>
         <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
@@ -1412,7 +1413,7 @@ function renderCommsView(map) {
       </tr>`;
     }
     if (queued) {
-      return `<tr class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50 opacity-75">
+      return `<tr data-assign-code="${c.code}" title="Click to assign a volunteer" style="cursor:pointer" class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50 opacity-75">
         <td class="px-4 py-2" style="${segBorder(c)}"><span class="material-icons-round text-amber-500" style="font-size:9px">hourglass_top</span></td>
         <td class="px-4 py-2"><span class="font-mono font-bold text-amber-400 text-xs">${c.code}</span></td>
         <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
@@ -1421,7 +1422,7 @@ function renderCommsView(map) {
         <td class="px-4 py-2"></td>
       </tr>`;
     }
-    return `<tr class="border-b border-neutral-800/30 opacity-80 hover:bg-neutral-800/50 transition">
+    return `<tr data-assign-code="${c.code}" title="Click to assign a volunteer" style="cursor:pointer" class="border-b border-neutral-800/30 opacity-80 hover:bg-neutral-800/50 transition">
       <td class="px-4 py-2" style="${segBorder(c, true)}"><span class="inline-block w-2 h-2 rounded-full bg-neutral-600"></span></td>
       <td class="px-4 py-2"><span class="font-mono font-bold text-neutral-400 text-xs">${c.code}</span></td>
       <td class="px-4 py-2 text-xs font-semibold" style="${segText(c, true)}">${c.assignment}${accessNote(c, true)}</td>
@@ -2478,6 +2479,98 @@ async function applyCommsChange(logKey, newCommsId, oldCommsId, volunteerId, old
     showToast("Failed to update comms", "error", "text-red-400");
   }
 }
+
+// =============================
+// Assign Volunteer from Comms Overview
+// =============================
+const assignCommsModal = document.getElementById("assign-comms-modal");
+const assignCommsSearch = document.getElementById("assign-comms-search");
+let assignCommsCode = null;
+
+function renderAssignCommsList() {
+  const list = document.getElementById("assign-comms-list");
+  const code = assignCommsCode;
+  if (!list || !code) return;
+  const q = (assignCommsSearch.value || "").trim().toLowerCase();
+
+  // Checked-in volunteers only (pending or active; not timed out / timing out)
+  const rows = Object.entries(allLogs)
+    .filter(([, log]) => !log.timeOut && log.status !== "pending-out")
+    .map(([key, log]) => ({ key, ...log }))
+    .filter((l) => !q || `${l.name || ""} ${l.segment || ""} ${l.role || ""}`.toLowerCase().includes(q))
+    .sort((a, b) => {
+      const aNo = !a.commsId || a.commsId === "NONE" ? 0 : 1;
+      const bNo = !b.commsId || b.commsId === "NONE" ? 0 : 1;
+      return aNo - bNo || (a.name || "").localeCompare(b.name || "");
+    });
+
+  if (!rows.length) {
+    list.innerHTML = `<p class="text-center text-xs text-neutral-500 py-6">${Object.keys(allLogs).length ? "No matching volunteers" : "No volunteers checked in yet"}</p>`;
+    return;
+  }
+
+  list.innerHTML = "";
+  rows.forEach((l) => {
+    const isHolder = l.commsId === code;
+    const isQueued = l.pendingCommsId === code;
+    const hasComms = l.commsId && l.commsId !== "NONE";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.logKey = l.key;
+    btn.className = isHolder
+      ? "w-full text-left px-3 py-2 rounded-lg text-xs bg-white text-neutral-900 font-semibold flex items-center gap-2 cursor-default"
+      : "w-full text-left px-3 py-2 rounded-lg text-xs bg-neutral-800 text-neutral-200 hover:bg-neutral-700 hover:text-white flex items-center gap-2 transition";
+    const state = l.status === "pending" ? "Pending" : "Active";
+    let right = "";
+    if (isHolder) right = `<span class="text-[9px] font-bold">Has ${escapeHtml(code)}</span>`;
+    else if (isQueued) right = `<span class="text-[9px] text-amber-400">Queued · tap to cancel</span>`;
+    else if (hasComms) right = `<span class="text-[9px] font-mono text-neutral-400">${escapeHtml(l.commsId)} → ${escapeHtml(code)}</span>`;
+    else right = `<span class="text-[9px] text-teal-400">No comms</span>`;
+    btn.innerHTML = `<span class="flex-1 min-w-0"><span class="block font-semibold truncate">${escapeHtml(l.name || "—")}</span><span class="block text-[10px] ${isHolder ? "text-neutral-600" : "text-neutral-500"} truncate">${escapeHtml(l.segment || "")} / ${escapeHtml(l.role || "")} · ${state}</span></span>${right}`;
+    if (!isHolder) {
+      btn.addEventListener("click", () => {
+        assignCommsModal.classList.add("hidden");
+        applyCommsChange(l.key, code, l.commsId || "NONE", l.volunteerId || null, l.pendingCommsId || null);
+      });
+    }
+    list.appendChild(btn);
+  });
+}
+
+function openAssignCommsModal(code) {
+  const c = commsByCode[code];
+  if (!c || !assignCommsModal) return;
+  assignCommsCode = code;
+  document.getElementById("assign-comms-target").innerHTML =
+    `Comms <span class="font-mono font-black text-white">${escapeHtml(code)}</span> · ${escapeHtml(c.assignment)}${c.accessCard ? " · with access card" : ""}`;
+  const holder = activeCommsMap[code];
+  const note = document.getElementById("assign-comms-note");
+  if (holder) {
+    note.textContent = `In use by ${holder.name || "another volunteer"}. The volunteer you pick will be queued and auto-assigned when it frees up.`;
+    note.classList.remove("hidden");
+  } else {
+    note.classList.add("hidden");
+  }
+  assignCommsSearch.value = "";
+  renderAssignCommsList();
+  assignCommsModal.classList.remove("hidden");
+}
+
+document.getElementById("assign-comms-close")?.addEventListener("click", () => assignCommsModal.classList.add("hidden"));
+assignCommsModal?.addEventListener("click", (e) => { if (e.target === assignCommsModal) assignCommsModal.classList.add("hidden"); });
+assignCommsSearch?.addEventListener("input", renderAssignCommsList);
+
+// Clicking any comms cell / list row in the overview opens the picker (ignore clicks on buttons inside)
+document.getElementById("comms-content")?.addEventListener("click", (e) => {
+  if (e.target.closest("button, a, input")) return;
+  const el = e.target.closest("[data-assign-code]");
+  if (el) openAssignCommsModal(el.dataset.assignCode);
+});
+
+// Keep the picker current if data changes while it is open
+db.ref(`logs/${todayDate}`).on("value", () => {
+  if (assignCommsModal && !assignCommsModal.classList.contains("hidden")) renderAssignCommsList();
+});
 
 // =============================
 // Firebase Real-time Listener
