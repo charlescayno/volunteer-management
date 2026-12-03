@@ -330,11 +330,6 @@ function segBorder(c) {
   const col = commsSegmentColors[c.segment];
   return col ? `border-left:3px solid ${col}` : "";
 }
-function commsLegendHtml() {
-  return `<div class="flex items-center gap-3 flex-wrap px-4 pb-1 text-[9px] font-semibold uppercase tracking-wider text-neutral-500">` +
-    Object.keys(commsSegmentColors).filter((s) => allComms.some((c) => c.segment === s)).map((s) => `<span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-[3px] rounded" style="background:${commsSegmentColors[s]}"></span>${commsSegmentLabels[s]}</span>`).join("") +
-    `</div>`;
-}
 const commsGroupLabels = { "Base-B": "HollyLand · Base-B", "Base-C": "HollyLand · Base-C", "Synco": "Synco" };
 function commsHasAccessCard(code) {
   return !!(commsByCode[code] && commsByCode[code].accessCard);
@@ -1283,7 +1278,7 @@ function renderCommsView(map) {
       <span class="text-[10px] font-bold uppercase tracking-widest ${colorClass}">${label}</span>
       <span class="text-[10px] text-neutral-600 font-mono">${count}/${allComms.length} in use</span>
       <div class="flex items-center gap-1 ml-auto">${pills}</div>
-    </div>${batchKey === "am" ? commsLegendHtml() : ""}`;
+    </div>`;
   }
 
   const amOpts = [
