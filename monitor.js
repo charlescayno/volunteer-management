@@ -1302,6 +1302,10 @@ function renderCommsView(map) {
     { label: "6PM", value: "6PM", current: commsPmFilter, colorActive: "bg-violet-500 text-white", colorInactive: "text-neutral-500 hover:text-violet-400" },
   ];
 
+  function signOutBtn(active, c, size) {
+    return `<button type="button" class="comms-signout-btn absolute top-1 right-1 z-10 p-0.5 rounded text-neutral-400 hover:text-red-400 hover:bg-red-500/10 transition" data-key="${active.key}" data-comms="${c.code}" data-name="${escapeHtml(active.name || "")}" data-time="${active.timeIn || ""}" title="Sign out ${escapeHtml(active.name || "")}"><span class="material-icons-round" style="font-size:${size}px">logout</span></button>`;
+  }
+
   function gridCell(c, batchMap, queueMap) {
     const active = batchMap[c.code];
     const queued = queueMap[c.code];
@@ -1321,7 +1325,7 @@ function renderCommsView(map) {
       const queuedName = queued ? (volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0]) : null;
       const qTotal = active._queueTotal || 1;
       const posBadge = qTotal > 1 ? `<span class="text-[8px] font-bold text-green-500 font-mono bg-green-500/10 px-1.5 py-0.5 rounded-full">#1 of ${qTotal}</span>` : "";
-      return `<div class="relative rounded-lg border-2 border-green-500/70 bg-green-500/15 shadow-[0_0_10px_rgba(34,197,94,0.18)] p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[92px] group">${segStripe(c)}        <span class="font-mono font-black text-green-400 text-base leading-none">${c.code}</span>
+      return `<div class="relative rounded-lg border-2 border-green-500/70 bg-green-500/15 shadow-[0_0_10px_rgba(34,197,94,0.18)] p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[92px] group">${segStripe(c)}${signOutBtn(active, c, 14)}        <span class="font-mono font-black text-green-400 text-base leading-none">${c.code}</span>
         <span class="text-[9px] font-semibold text-center leading-tight truncate w-full" style="${segText(c)}">${c.assignment}</span>
         <span class="text-xs font-bold text-white text-center leading-tight truncate w-full">${displayName}</span>
         <span class="text-[9px] text-green-400 font-mono">${since}</span>
@@ -1363,7 +1367,7 @@ function renderCommsView(map) {
       const queuedName = queued ? (volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0]) : null;
       const qTotal = active._queueTotal || 1;
       const posBadge = qTotal > 1 ? `<span class="text-[7px] font-bold text-green-500 font-mono">#1/${qTotal}</span>` : "";
-      return `<div class="relative rounded-md bg-green-500/15 border-2 border-green-500/70 px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[58px]">${segStripe(c)}
+      return `<div class="relative rounded-md bg-green-500/15 border-2 border-green-500/70 px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[58px]">${segStripe(c)}${signOutBtn(active, c, 11)}
         <span class="font-mono font-black text-green-400 text-xs leading-none">${c.code}</span>
         <span class="text-[9px] font-bold text-white truncate w-full text-center leading-tight">${displayName}</span>
         ${posBadge}
@@ -2629,7 +2633,19 @@ assignCommsModal?.addEventListener("click", (e) => { if (e.target === assignComm
 assignCommsSearch?.addEventListener("input", renderAssignCommsList);
 
 // Clicking any comms cell / list row in the overview opens the picker (ignore clicks on buttons inside)
-document.getElementById("comms-content")?.addEventListener("click", (e) => {
+document.getElementById("comms-content")?.addEventListener("click", async (e) => {
+  const so = e.target.closest(".comms-signout-btn");
+  if (so) {
+    const { key, comms, name, time } = so.dataset;
+    if (!(await showConfirm(`Sign out "${name}" from ${comms}? This times them out.`))) return;
+    const now = new Date().toISOString();
+    await db.ref(`logs/${todayDate}/${key}`).update({ timeOut: now, status: null, commsStatusOut: "OK" });
+    await releaseCommsOrAutoAssign(comms);
+    syncToSheets({ action: "timeOut", logKey: key, timeOut: now, timeIn: time });
+    logAuditEvent("FORCE_TIMEOUT", `Signed out "${name}" from comms overview (Comms: ${comms})`, "force_timeout");
+    showToast(`"${name}" timed out`, "logout", "text-red-400");
+    return;
+  }
   if (e.target.closest("button, a, input")) return;
   const el = e.target.closest("[data-assign-code]");
   if (el) openAssignCommsModal(el.dataset.assignCode, el.dataset.batch);
