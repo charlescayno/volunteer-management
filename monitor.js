@@ -126,11 +126,6 @@ function logAuditEvent(action, details, type = "admin", user = "Admin") {
   db.ref(`auditLogs/${date}`).push(event).catch(err => console.error("Audit log error:", err));
 }
 
-// Comms Condition / Battery Tracker State
-let commsConditionMap = {};
-let selectedCommsConditionCode = null;
-let selectedCommsConditionStatus = "ok";
-
 // =============================
 // Auto-Logout Past Days
 // =============================
@@ -1272,30 +1267,15 @@ function renderCommsView(map) {
     { label: "6PM", value: "6PM", current: commsPmFilter, colorActive: "bg-violet-500 text-white", colorInactive: "text-neutral-500 hover:text-violet-400" },
   ];
 
-  function getCommsConditionBadgeHtml(code) {
-    const cond = commsConditionMap[code] || { status: "ok", note: "" };
-    if (cond.status === "low_battery") {
-      return `<button type="button" class="comms-condition-trigger text-[8px] font-bold text-amber-400 bg-amber-500/20 border border-amber-500/40 px-1 py-0.2 rounded flex items-center gap-0.5 cursor-pointer hover:bg-amber-500/30 transition" data-comms="${code}" title="${cond.note || 'Low Battery'}"><span class="material-icons-round" style="font-size:9px">battery_alert</span>Low</button>`;
-    } else if (cond.status === "faulty") {
-      return `<button type="button" class="comms-condition-trigger text-[8px] font-bold text-red-400 bg-red-500/20 border border-red-500/40 px-1 py-0.2 rounded flex items-center gap-0.5 cursor-pointer hover:bg-red-500/30 transition" data-comms="${code}" title="${cond.note || 'Needs Repair'}"><span class="material-icons-round" style="font-size:9px">build</span>Repair</button>`;
-    } else if (cond.status === "charging") {
-      return `<button type="button" class="comms-condition-trigger text-[8px] font-bold text-sky-400 bg-sky-500/20 border border-sky-500/40 px-1 py-0.2 rounded flex items-center gap-0.5 cursor-pointer hover:bg-sky-500/30 transition" data-comms="${code}" title="${cond.note || 'Charging'}"><span class="material-icons-round" style="font-size:9px">battery_charging_full</span>Charge</button>`;
-    }
-    return `<button type="button" class="comms-condition-trigger text-neutral-600 hover:text-amber-400 transition cursor-pointer p-0.5" data-comms="${code}" title="Set condition / battery status"><span class="material-icons-round" style="font-size:10px">battery_saver</span></button>`;
-  }
-
   function gridCell(c, batchMap, queueMap) {
     const active = batchMap[c.code];
     const queued = queueMap[c.code];
-    const condBadge = getCommsConditionBadgeHtml(c.code);
     if (active) {
       if (active._isPending) {
         const displayName = volunteerNicknameMap[active.volunteerId] || (active.name || "").split(" ")[0];
         const pPos = active._queuePos || 2;
         const pTotal = active._queueTotal || 2;
-        return `<div class="relative rounded-lg border border-amber-500/40 bg-amber-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">
-          <div class="absolute top-1 right-1">${condBadge}</div>
-          <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
+        return `<div class="relative rounded-lg border border-amber-500/40 bg-amber-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">          <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
           <span class="text-[9px] text-neutral-500 text-center leading-tight truncate w-full">${c.assignment}</span>
           <span class="text-[10px] font-semibold text-amber-300 text-center leading-tight truncate w-full">${displayName}</span>
           <span class="text-[8px] font-bold text-amber-500 font-mono bg-amber-500/10 px-1.5 py-0.5 rounded-full">#${pPos} of ${pTotal}</span>
@@ -1306,9 +1286,7 @@ function renderCommsView(map) {
       const queuedName = queued ? (volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0]) : null;
       const qTotal = active._queueTotal || 1;
       const posBadge = qTotal > 1 ? `<span class="text-[8px] font-bold text-green-500 font-mono bg-green-500/10 px-1.5 py-0.5 rounded-full">#1 of ${qTotal}</span>` : "";
-      return `<div class="relative rounded-lg border border-green-500/40 bg-green-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">
-        <div class="absolute top-1 right-1">${condBadge}</div>
-        <span class="font-mono font-black text-green-400 text-base leading-none">${c.code}</span>
+      return `<div class="relative rounded-lg border border-green-500/40 bg-green-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">        <span class="font-mono font-black text-green-400 text-base leading-none">${c.code}</span>
         <span class="text-[9px] text-neutral-500 text-center leading-tight truncate w-full">${c.assignment}</span>
         <span class="text-[10px] font-semibold text-white text-center leading-tight truncate w-full">${displayName}</span>
         <span class="text-[9px] text-green-600 font-mono">${since}</span>
@@ -1318,9 +1296,7 @@ function renderCommsView(map) {
     }
     if (queued) {
       const displayName = volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0];
-      return `<div class="relative rounded-lg border border-amber-500/40 bg-amber-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">
-        <div class="absolute top-1 right-1">${condBadge}</div>
-        <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
+      return `<div class="relative rounded-lg border border-amber-500/40 bg-amber-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">        <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
         <span class="text-[9px] text-neutral-500 text-center leading-tight truncate w-full">${c.assignment}</span>
         <span class="material-icons-round text-amber-500" style="font-size:11px">hourglass_top</span>
         <span class="text-[10px] font-semibold text-amber-300 text-center leading-tight truncate w-full">${displayName}</span>
@@ -1328,9 +1304,7 @@ function renderCommsView(map) {
       </div>`;
     }
     const otherBatch = map[c.code];
-    return `<div class="relative rounded-lg border border-neutral-800 bg-neutral-900/50 p-2 flex flex-col items-center gap-1 min-w-0 hover:bg-neutral-800 group transition">
-      <div class="absolute top-1 right-1">${condBadge}</div>
-      <span class="font-mono font-bold text-neutral-400 text-base leading-none">${c.code}</span>
+    return `<div class="relative rounded-lg border border-neutral-800 bg-neutral-900/50 p-2 flex flex-col items-center gap-1 min-w-0 hover:bg-neutral-800 group transition">      <span class="font-mono font-bold text-neutral-400 text-base leading-none">${c.code}</span>
       <span class="text-[9px] text-neutral-500 text-center leading-tight truncate w-full">${c.assignment}</span>
       <span class="text-[9px] text-neutral-500">${otherBatch ? "Other batch" : "Available"}</span>
     </div>`;
@@ -1488,14 +1462,6 @@ function renderCommsView(map) {
       });
     });
   }
-
-  // Attach comms condition popup triggers
-  content.querySelectorAll(".comms-condition-trigger").forEach(btn => {
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      openCommsConditionModal(btn.dataset.comms);
-    });
-  });
 }
 
 // View toggle handlers
@@ -3232,114 +3198,6 @@ setTimeout(enforceYesterdayAutoLogout, 2000);
 
 
 // =============================
-// Comms Condition / Battery Modal Logic
-// =============================
-const commsCondModal = document.getElementById("comms-condition-modal");
-const commsCondCodeEl = document.getElementById("comms-condition-code");
-const commsCondNoteInput = document.getElementById("comms-condition-note");
-const commsCondUpdatedEl = document.getElementById("comms-condition-last-updated");
-
-function updateCommsConditionSummary() {
-  const countEl = document.getElementById("comms-toggle-count");
-  if (!countEl) return;
-  let lowCount = 0, repairCount = 0, chargeCount = 0;
-  Object.values(commsConditionMap).forEach(c => {
-    if (c.status === "low_battery") lowCount++;
-    else if (c.status === "faulty") repairCount++;
-    else if (c.status === "charging") chargeCount++;
-  });
-  const parts = [`${allComms.length} units`];
-  if (lowCount > 0) parts.push(`${lowCount} low batt`);
-  if (repairCount > 0) parts.push(`${repairCount} in repair`);
-  if (chargeCount > 0) parts.push(`${chargeCount} charging`);
-  countEl.textContent = `(${parts.join(" · ")})`;
-}
-
-function openCommsConditionModal(code) {
-  if (!commsCondModal || !code) return;
-  selectedCommsConditionCode = code;
-  commsCondCodeEl.textContent = code;
-
-  const currentData = commsConditionMap[code] || { status: "ok", note: "", updatedAt: "" };
-  selectedCommsConditionStatus = currentData.status || "ok";
-  if (commsCondNoteInput) commsCondNoteInput.value = currentData.note || "";
-  if (commsCondUpdatedEl) {
-    commsCondUpdatedEl.textContent = currentData.updatedAt
-      ? `Last updated: ${new Date(currentData.updatedAt).toLocaleDateString()} ${new Date(currentData.updatedAt).toLocaleTimeString()}`
-      : "No maintenance history recorded";
-  }
-
-  updateConditionSelectorButtons();
-  commsCondModal.classList.remove("hidden");
-}
-
-function updateConditionSelectorButtons() {
-  document.querySelectorAll(".comms-status-opt").forEach(btn => {
-    const val = btn.dataset.val;
-    if (val === selectedCommsConditionStatus) {
-      btn.className = "comms-status-opt flex items-center gap-2 p-2.5 rounded-xl border border-white bg-white/10 text-xs font-bold text-white shadow-sm transition";
-    } else {
-      btn.className = "comms-status-opt flex items-center gap-2 p-2.5 rounded-xl border border-neutral-700 bg-neutral-800/80 text-xs font-semibold text-neutral-400 hover:border-neutral-500 transition";
-    }
-  });
-}
-
-document.querySelectorAll(".comms-status-opt").forEach(btn => {
-  btn.addEventListener("click", () => {
-    selectedCommsConditionStatus = btn.dataset.val;
-    updateConditionSelectorButtons();
-  });
-});
-
-document.getElementById("comms-condition-close")?.addEventListener("click", () => commsCondModal.classList.add("hidden"));
-document.getElementById("comms-condition-cancel")?.addEventListener("click", () => commsCondModal.classList.add("hidden"));
-
-document.getElementById("comms-condition-save")?.addEventListener("click", async () => {
-  if (!selectedCommsConditionCode) return;
-  const note = (commsCondNoteInput?.value || "").trim();
-  const now = new Date().toISOString();
-
-  await db.ref(`commsCondition/${selectedCommsConditionCode}`).set({
-    status: selectedCommsConditionStatus,
-    note,
-    updatedAt: now,
-    updatedBy: "Admin"
-  });
-
-  logAuditEvent(
-    "COMMS_CONDITION",
-    `Set ${selectedCommsConditionCode} to "${selectedCommsConditionStatus}" (${note || 'No notes'})`,
-    "comms_condition"
-  );
-
-  commsCondModal.classList.add("hidden");
-  showToast(`Comms ${selectedCommsConditionCode} condition saved`, "check_circle", "text-green-400");
-  playTone("checkin");
-});
-
-document.getElementById("comms-condition-clear")?.addEventListener("click", async () => {
-  if (!selectedCommsConditionCode) return;
-  const now = new Date().toISOString();
-  await db.ref(`commsCondition/${selectedCommsConditionCode}`).set({
-    status: "ok",
-    note: "",
-    updatedAt: now,
-    updatedBy: "Admin"
-  });
-
-  logAuditEvent("COMMS_CONDITION", `Reset ${selectedCommsConditionCode} to Good / Normal`, "comms_condition");
-  commsCondModal.classList.add("hidden");
-  showToast(`Comms ${selectedCommsConditionCode} reset to Good`, "check_circle", "text-green-400");
-});
-
-// Comms Condition Firebase Listener
-db.ref("commsCondition").on("value", (snap) => {
-  commsConditionMap = snap.val() || {};
-  renderCommsView(activeCommsMap);
-  updateCommsConditionSummary();
-});
-
-// =============================
 // Activity Log / Audit Trail Logic
 // =============================
 const activityLogModal = document.getElementById("activity-log-modal");
@@ -3481,7 +3339,6 @@ function downloadFullBackupJSON() {
       },
       volunteers: allVolunteers,
       todayLogs: allLogs,
-      commsCondition: commsConditionMap,
       auditLogs: todayAuditLogs
     };
 
@@ -3579,7 +3436,7 @@ document.getElementById("trigger-sheets-snapshot-btn")?.addEventListener("click"
 // Data Analytics Dashboard (Chart.js)
 // =============================
 const analyticsView = document.getElementById("analytics-view");
-let chartArrivals, chartSegments, chartComms;
+let chartArrivals, chartSegments;
 
 document.getElementById("toggle-analytics-btn")?.addEventListener("click", () => {
   document.querySelector(".max-w-5xl").classList.add("hidden"); // Hide Monitor Grid
@@ -3705,56 +3562,9 @@ function renderAnalytics() {
     });
   }
 
-  // 3. Process Comms Health Data
-  let lowCount = 0, repairCount = 0, chargeCount = 0, goodCount = 0;
-  
-  // Base it on all registered comms, defaulting to good if not in condition map
-  allComms.forEach(c => {
-    const cond = commsConditionMap[c.code] || { status: "ok" };
-    if (cond.status === "low_battery") lowCount++;
-    else if (cond.status === "faulty") repairCount++;
-    else if (cond.status === "charging") chargeCount++;
-    else goodCount++;
-  });
-
-  if (chartComms) chartComms.destroy();
-  const ctxComms = document.getElementById("chart-comms");
-  if (ctxComms) {
-    chartComms = new Chart(ctxComms, {
-      type: "doughnut",
-      data: {
-        labels: ["Good / Normal", "Low Battery", "Charging", "In Repair"],
-        datasets: [{
-          data: [goodCount, lowCount, chargeCount, repairCount],
-          backgroundColor: [
-            "#34d399", // green-400
-            "#fbbf24", // amber-400
-            "#38bdf8", // sky-400
-            "#f87171"  // red-400
-          ],
-          borderWidth: 0,
-          hoverOffset: 4
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: "65%",
-        plugins: {
-          legend: { 
-            position: "bottom",
-            labels: { color: "#a3a3a3", padding: 20, usePointStyle: true }
-          }
-        }
-      }
-    });
-  }
 }
 
 // Re-render charts when data changes if analytics view is active
 db.ref(logsPath).on("value", () => {
-  if (!analyticsView.classList.contains("hidden")) renderAnalytics();
-});
-db.ref("commsCondition").on("value", () => {
   if (!analyticsView.classList.contains("hidden")) renderAnalytics();
 });
