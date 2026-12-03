@@ -305,6 +305,31 @@ const allComms = [
   { group: "Synco", code: "20", assignment: "RF Tech", role: "RF Tech", accessCard: true },
 ];
 const commsByCode = Object.fromEntries(allComms.map((c) => [c.code, c]));
+// Segment sub-accent: each comms belongs to a segment via its default role (fixed people / vacant have none)
+const commsSegmentColors = { Camera: "#3b82f6", Lights: "#f59e0b", Stage: "#10b981", Graphics: "#06b6d4", Audio: "#8b5cf6", "Live Prod Crew": "#f97316" };
+const commsSegmentLabels = { Camera: "Camera", Lights: "Lights", Stage: "Stage", Graphics: "Graphics", Audio: "Audio", "Live Prod Crew": "Crew" };
+const commsSegmentByCode = {
+  B1: "Camera", B2: "Camera", B3: "Camera", B4: "Camera", B5: "Camera", B6: "Camera", B7: "Camera", B8: "Camera",
+  C1: "Camera", C2: "Camera", C3: "Camera", C4: "Camera", C5: "Camera",
+  C6: "Lights", C7: "Lights", C8: "Live Prod Crew",
+  "3": "Stage", "9": "Stage", "10": "Stage", "11": "Stage", "12": "Stage",
+  "7": "Graphics", "8": "Graphics", "13": "Graphics", "14": "Graphics", "15": "Graphics", "16": "Graphics",
+  "18": "Audio", "19": "Audio", "20": "Audio",
+};
+allComms.forEach((c) => { c.segment = commsSegmentByCode[c.code] || ""; });
+function segStripe(c) {
+  const col = commsSegmentColors[c.segment];
+  return col ? `<div data-seg="${c.segment}" class="absolute top-0 left-0 right-0 h-[3px] rounded-t-md pointer-events-none" style="background:${col}"></div>` : "";
+}
+function segBorder(c) {
+  const col = commsSegmentColors[c.segment];
+  return col ? `border-left:3px solid ${col}` : "";
+}
+function commsLegendHtml() {
+  return `<div class="flex items-center gap-3 flex-wrap px-4 pb-1 text-[9px] font-semibold uppercase tracking-wider text-neutral-500">` +
+    Object.keys(commsSegmentColors).map((s) => `<span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-[3px] rounded" style="background:${commsSegmentColors[s]}"></span>${commsSegmentLabels[s]}</span>`).join("") +
+    `</div>`;
+}
 const commsGroupLabels = { "Base-B": "HollyLand · Base-B", "Base-C": "HollyLand · Base-C", "Synco": "Synco" };
 function commsHasAccessCard(code) {
   return !!(commsByCode[code] && commsByCode[code].accessCard);
@@ -1253,7 +1278,7 @@ function renderCommsView(map) {
       <span class="text-[10px] font-bold uppercase tracking-widest ${colorClass}">${label}</span>
       <span class="text-[10px] text-neutral-600 font-mono">${count}/${allComms.length} in use</span>
       <div class="flex items-center gap-1 ml-auto">${pills}</div>
-    </div>`;
+    </div>${batchKey === "am" ? commsLegendHtml() : ""}`;
   }
 
   const amOpts = [
@@ -1275,7 +1300,7 @@ function renderCommsView(map) {
         const displayName = volunteerNicknameMap[active.volunteerId] || (active.name || "").split(" ")[0];
         const pPos = active._queuePos || 2;
         const pTotal = active._queueTotal || 2;
-        return `<div class="relative rounded-lg border border-amber-500/40 bg-amber-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">          <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
+        return `<div class="relative rounded-lg border border-amber-500/40 bg-amber-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">${segStripe(c)}          <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
           <span class="text-[9px] text-neutral-500 text-center leading-tight truncate w-full">${c.assignment}</span>
           <span class="text-[10px] font-semibold text-amber-300 text-center leading-tight truncate w-full">${displayName}</span>
           <span class="text-[8px] font-bold text-amber-500 font-mono bg-amber-500/10 px-1.5 py-0.5 rounded-full">#${pPos} of ${pTotal}</span>
@@ -1286,7 +1311,7 @@ function renderCommsView(map) {
       const queuedName = queued ? (volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0]) : null;
       const qTotal = active._queueTotal || 1;
       const posBadge = qTotal > 1 ? `<span class="text-[8px] font-bold text-green-500 font-mono bg-green-500/10 px-1.5 py-0.5 rounded-full">#1 of ${qTotal}</span>` : "";
-      return `<div class="relative rounded-lg border border-green-500/40 bg-green-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">        <span class="font-mono font-black text-green-400 text-base leading-none">${c.code}</span>
+      return `<div class="relative rounded-lg border border-green-500/40 bg-green-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">${segStripe(c)}        <span class="font-mono font-black text-green-400 text-base leading-none">${c.code}</span>
         <span class="text-[9px] text-neutral-500 text-center leading-tight truncate w-full">${c.assignment}</span>
         <span class="text-[10px] font-semibold text-white text-center leading-tight truncate w-full">${displayName}</span>
         <span class="text-[9px] text-green-600 font-mono">${since}</span>
@@ -1296,7 +1321,7 @@ function renderCommsView(map) {
     }
     if (queued) {
       const displayName = volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0];
-      return `<div class="relative rounded-lg border border-amber-500/40 bg-amber-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">        <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
+      return `<div class="relative rounded-lg border border-amber-500/40 bg-amber-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">${segStripe(c)}        <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
         <span class="text-[9px] text-neutral-500 text-center leading-tight truncate w-full">${c.assignment}</span>
         <span class="material-icons-round text-amber-500" style="font-size:11px">hourglass_top</span>
         <span class="text-[10px] font-semibold text-amber-300 text-center leading-tight truncate w-full">${displayName}</span>
@@ -1304,7 +1329,7 @@ function renderCommsView(map) {
       </div>`;
     }
     const otherBatch = map[c.code];
-    return `<div class="relative rounded-lg border border-neutral-800 bg-neutral-900/50 p-2 flex flex-col items-center gap-1 min-w-0 hover:bg-neutral-800 group transition">      <span class="font-mono font-bold text-neutral-400 text-base leading-none">${c.code}</span>
+    return `<div class="relative rounded-lg border border-neutral-800 bg-neutral-900/50 p-2 flex flex-col items-center gap-1 min-w-0 hover:bg-neutral-800 group transition">${segStripe(c)}      <span class="font-mono font-bold text-neutral-400 text-base leading-none">${c.code}</span>
       <span class="text-[9px] text-neutral-500 text-center leading-tight truncate w-full">${c.assignment}</span>
       <span class="text-[9px] text-neutral-500">${otherBatch ? "Other batch" : "Available"}</span>
     </div>`;
@@ -1318,7 +1343,7 @@ function renderCommsView(map) {
         const displayName = volunteerNicknameMap[active.volunteerId] || (active.name || "").split(" ")[0];
         const pPos = active._queuePos || 2;
         const pTotal = active._queueTotal || 2;
-        return `<div class="rounded-md bg-amber-500/10 border border-amber-500/30 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0">
+        return `<div class="relative rounded-md bg-amber-500/10 border border-amber-500/30 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0">${segStripe(c)}
           <span class="font-mono font-black text-amber-400 text-xs leading-none">${c.code}</span>
           <span class="text-[8px] text-amber-400 truncate w-full text-center leading-tight">${displayName}</span>
           <span class="text-[7px] font-bold text-amber-500 font-mono">#${pPos}/${pTotal}</span>
@@ -1328,7 +1353,7 @@ function renderCommsView(map) {
       const queuedName = queued ? (volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0]) : null;
       const qTotal = active._queueTotal || 1;
       const posBadge = qTotal > 1 ? `<span class="text-[7px] font-bold text-green-500 font-mono">#1/${qTotal}</span>` : "";
-      return `<div class="rounded-md bg-green-500/10 border border-green-500/30 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0">
+      return `<div class="relative rounded-md bg-green-500/10 border border-green-500/30 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0">${segStripe(c)}
         <span class="font-mono font-black text-green-400 text-xs leading-none">${c.code}</span>
         <span class="text-[8px] text-neutral-400 truncate w-full text-center leading-tight">${displayName}</span>
         ${posBadge}
@@ -1337,12 +1362,12 @@ function renderCommsView(map) {
     }
     if (queued) {
       const displayName = volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0];
-      return `<div class="rounded-md bg-amber-500/10 border border-amber-500/30 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0">
+      return `<div class="relative rounded-md bg-amber-500/10 border border-amber-500/30 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0">${segStripe(c)}
         <span class="font-mono font-black text-amber-400 text-xs leading-none">${c.code}</span>
         <span class="text-[7px] text-amber-500 flex items-center gap-0.5 justify-center"><span class="material-icons-round" style="font-size:7px">hourglass_top</span>${displayName}</span>
       </div>`;
     }
-    return `<div class="rounded-md bg-neutral-900 border border-neutral-800 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0 opacity-80 hover:bg-neutral-800 transition">
+    return `<div class="relative rounded-md bg-neutral-900 border border-neutral-800 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0 opacity-80 hover:bg-neutral-800 transition">${segStripe(c)}
       <span class="font-mono font-bold text-neutral-400 text-xs leading-none">${c.code}</span>
       <span class="text-[8px] text-neutral-500 text-center leading-tight">—</span>
     </div>`;
@@ -1356,7 +1381,7 @@ function renderCommsView(map) {
         const pPos = active._queuePos || 2;
         const pTotal = active._queueTotal || 2;
         return `<tr class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50 opacity-75">
-          <td class="px-4 py-2"><span class="material-icons-round text-amber-500" style="font-size:9px">pending</span></td>
+          <td class="px-4 py-2" style="${segBorder(c)}"><span class="material-icons-round text-amber-500" style="font-size:9px">pending</span></td>
           <td class="px-4 py-2"><span class="font-mono font-bold text-amber-400 text-xs">${c.code}</span><span class="text-[9px] font-bold text-amber-500 font-mono bg-amber-500/10 px-1.5 py-0.5 rounded-full ml-1">#${pPos} of ${pTotal}</span></td>
           <td class="px-4 py-2 text-neutral-400 text-xs">${c.assignment}</td>
           <td class="px-4 py-2 text-xs"><span class="font-semibold text-amber-300">${active.name || "—"}</span><br/><span class="text-neutral-500">${active.role || ""}</span></td>
@@ -1369,7 +1394,7 @@ function renderCommsView(map) {
       const qTotal = active._queueTotal || 1;
       const posBadge = qTotal > 1 ? `<span class="text-[9px] font-bold text-green-500 font-mono bg-green-500/10 px-1.5 py-0.5 rounded-full ml-1">#1 of ${qTotal}</span>` : "";
       return `<tr class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50">
-        <td class="px-4 py-2"><span class="inline-block w-2 h-2 rounded-full bg-green-400 animate-pulse"></span></td>
+        <td class="px-4 py-2" style="${segBorder(c)}"><span class="inline-block w-2 h-2 rounded-full bg-green-400 animate-pulse"></span></td>
         <td class="px-4 py-2"><button class="comms-history-btn font-mono font-bold text-white bg-neutral-800 hover:bg-neutral-700 px-2 py-0.5 rounded text-xs transition cursor-pointer" data-comms="${c.code}">${c.code}</button>${posBadge}</td>
         <td class="px-4 py-2 text-neutral-400 text-xs">${c.assignment}</td>
         <td class="px-4 py-2 text-xs"><span class="font-semibold text-white">${active.name || "—"}</span><br/><span class="text-neutral-500">${active.role || ""}</span>${queuedName ? `<br/><span class="text-[9px] text-amber-400 flex items-center gap-0.5 mt-0.5"><span class="material-icons-round" style="font-size:9px">hourglass_top</span>queued: ${queuedName}</span>` : ""}</td>
@@ -1379,7 +1404,7 @@ function renderCommsView(map) {
     }
     if (queued) {
       return `<tr class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50 opacity-75">
-        <td class="px-4 py-2"><span class="material-icons-round text-amber-500" style="font-size:9px">hourglass_top</span></td>
+        <td class="px-4 py-2" style="${segBorder(c)}"><span class="material-icons-round text-amber-500" style="font-size:9px">hourglass_top</span></td>
         <td class="px-4 py-2"><span class="font-mono font-bold text-amber-400 text-xs">${c.code}</span></td>
         <td class="px-4 py-2 text-neutral-400 text-xs">${c.assignment}</td>
         <td class="px-4 py-2 text-xs"><span class="font-semibold text-amber-300">${queued.name || "—"}</span><br/><span class="text-neutral-500">${queued.role || ""}</span></td>
@@ -1388,7 +1413,7 @@ function renderCommsView(map) {
       </tr>`;
     }
     return `<tr class="border-b border-neutral-800/30 opacity-80 hover:bg-neutral-800/50 transition">
-      <td class="px-4 py-2"><span class="inline-block w-2 h-2 rounded-full bg-neutral-600"></span></td>
+      <td class="px-4 py-2" style="${segBorder(c)}"><span class="inline-block w-2 h-2 rounded-full bg-neutral-600"></span></td>
       <td class="px-4 py-2"><span class="font-mono font-bold text-neutral-400 text-xs">${c.code}</span></td>
       <td class="px-4 py-2 text-neutral-500 text-xs">${c.assignment}</td>
       <td class="px-4 py-2 text-xs text-neutral-500">Available</td>
