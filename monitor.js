@@ -306,8 +306,8 @@ const allComms = [
 ];
 const commsByCode = Object.fromEntries(allComms.map((c) => [c.code, c]));
 // Segment sub-accent: each comms belongs to a segment via its default role (fixed people / vacant have none)
-const commsSegmentColors = { Camera: "#3b82f6", Lights: "#f59e0b", Stage: "#10b981", Graphics: "#06b6d4", Audio: "#8b5cf6", "Live Prod Crew": "#f97316" };
-const commsSegmentLabels = { Camera: "Camera", Lights: "Lights", Stage: "Stage", Graphics: "Graphics", Audio: "Audio", "Live Prod Crew": "Crew" };
+const commsSegmentColors = { Camera: "#ef4444", Lights: "#eab308", Stage: "#8b5cf6", Graphics: "#f97316", Audio: "#22c55e", "Live Prod Crew": "#14b8a6", "Volunteer Management": "#3b82f6" };
+const commsSegmentLabels = { Camera: "Camera", Lights: "Lights", Stage: "Stage", Graphics: "Graphics", Audio: "Audio", "Live Prod Crew": "Crew", "Volunteer Management": "Vol. Mgmt" };
 const commsSegmentByCode = {
   B1: "Camera", B2: "Camera", B3: "Camera", B4: "Camera", B5: "Camera", B6: "Camera", B7: "Camera", B8: "Camera",
   C1: "Camera", C2: "Camera", C3: "Camera", C4: "Camera", C5: "Camera",
@@ -332,7 +332,7 @@ function segBorder(c) {
 }
 function commsLegendHtml() {
   return `<div class="flex items-center gap-3 flex-wrap px-4 pb-1 text-[9px] font-semibold uppercase tracking-wider text-neutral-500">` +
-    Object.keys(commsSegmentColors).map((s) => `<span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-[3px] rounded" style="background:${commsSegmentColors[s]}"></span>${commsSegmentLabels[s]}</span>`).join("") +
+    Object.keys(commsSegmentColors).filter((s) => allComms.some((c) => c.segment === s)).map((s) => `<span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-[3px] rounded" style="background:${commsSegmentColors[s]}"></span>${commsSegmentLabels[s]}</span>`).join("") +
     `</div>`;
 }
 const commsGroupLabels = { "Base-B": "HollyLand · Base-B", "Base-C": "HollyLand · Base-C", "Synco": "Synco" };
