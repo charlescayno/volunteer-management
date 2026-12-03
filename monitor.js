@@ -319,9 +319,18 @@ const commsSegmentByCode = {
 allComms.forEach((c) => { c.segment = commsSegmentByCode[c.code] || ""; });
 function segStripe(c) {
   const col = commsSegmentColors[c.segment];
-  if (!col) return "";
   // flat (solid) segment tint over the whole cell: no gradient, no top line
-  return `<div data-seg="${c.segment}" class="absolute inset-0 rounded-[inherit] pointer-events-none" style="background:${col}2e"></div>`;
+  const tint = col ? `<div data-seg="${c.segment}" class="absolute inset-0 rounded-[inherit] pointer-events-none" style="background:${col}2e"></div>` : "";
+  return tint + (c.accessCard ? accessNote(c, false) : "");
+}
+// Small "ACCESS" note for comms that come with an access card (inline = inside list row text)
+function accessNote(c, inline) {
+  if (!c.accessCard) return "";
+  if (inline) return `<span data-access title="Comes with an access card" class="text-[7px] leading-none font-extrabold uppercase tracking-wide bg-yellow-400 text-neutral-900 rounded px-1 py-0.5 ml-1.5 align-middle">Access</span>`;
+  // Cells: "ACCESS" tag on wider screens, small yellow dot on phones (so it never covers the code)
+  return `<div data-access title="Comes with an access card" class="absolute top-1 right-1 z-10">` +
+    `<span class="hidden sm:inline text-[7px] leading-none font-extrabold uppercase tracking-wide bg-yellow-400 text-neutral-900 rounded px-1 py-0.5">Access</span>` +
+    `<span class="sm:hidden block w-2 h-2 rounded-full bg-yellow-400"></span></div>`;
 }
 function segText(c) {
   return `color:${commsSegmentColors[c.segment] || "#737373"}`;
@@ -1383,7 +1392,7 @@ function renderCommsView(map) {
         return `<tr class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50 opacity-75">
           <td class="px-4 py-2" style="${segBorder(c)}"><span class="material-icons-round text-amber-500" style="font-size:9px">pending</span></td>
           <td class="px-4 py-2"><span class="font-mono font-bold text-amber-400 text-xs">${c.code}</span><span class="text-[9px] font-bold text-amber-500 font-mono bg-amber-500/10 px-1.5 py-0.5 rounded-full ml-1">#${pPos} of ${pTotal}</span></td>
-          <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}</td>
+          <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
           <td class="px-4 py-2 text-xs"><span class="font-semibold text-amber-300">${active.name || "—"}</span><br/><span class="text-neutral-500">${active.role || ""}</span></td>
           <td class="px-4 py-2 text-amber-700 text-xs font-mono">pending</td>
           <td class="px-4 py-2"></td>
@@ -1396,7 +1405,7 @@ function renderCommsView(map) {
       return `<tr class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50">
         <td class="px-4 py-2" style="${segBorder(c)}"><span class="inline-block w-2 h-2 rounded-full bg-green-400 animate-pulse"></span></td>
         <td class="px-4 py-2"><button class="comms-history-btn font-mono font-bold text-white bg-neutral-800 hover:bg-neutral-700 px-2 py-0.5 rounded text-xs transition cursor-pointer" data-comms="${c.code}">${c.code}</button>${posBadge}</td>
-        <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}</td>
+        <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
         <td class="px-4 py-2 text-xs"><span class="font-semibold text-white">${active.name || "—"}</span><br/><span class="text-neutral-500">${active.role || ""}</span>${queuedName ? `<br/><span class="text-[9px] text-amber-400 flex items-center gap-0.5 mt-0.5"><span class="material-icons-round" style="font-size:9px">hourglass_top</span>queued: ${queuedName}</span>` : ""}</td>
         <td class="px-4 py-2 font-mono text-green-400 text-xs">${since}</td>
         <td class="px-4 py-2"><button class="force-timeout-btn text-neutral-600 hover:text-red-400 transition text-xs flex items-center gap-1" data-key="${active.key}" data-comms="${c.code}" data-name="${active.name || ""}" data-time="${active.timeIn || ""}"><span class="material-icons-round text-sm">logout</span></button></td>
@@ -1406,7 +1415,7 @@ function renderCommsView(map) {
       return `<tr class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50 opacity-75">
         <td class="px-4 py-2" style="${segBorder(c)}"><span class="material-icons-round text-amber-500" style="font-size:9px">hourglass_top</span></td>
         <td class="px-4 py-2"><span class="font-mono font-bold text-amber-400 text-xs">${c.code}</span></td>
-        <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}</td>
+        <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
         <td class="px-4 py-2 text-xs"><span class="font-semibold text-amber-300">${queued.name || "—"}</span><br/><span class="text-neutral-500">${queued.role || ""}</span></td>
         <td class="px-4 py-2 text-amber-700 text-xs font-mono">queued</td>
         <td class="px-4 py-2"></td>
@@ -1415,7 +1424,7 @@ function renderCommsView(map) {
     return `<tr class="border-b border-neutral-800/30 opacity-80 hover:bg-neutral-800/50 transition">
       <td class="px-4 py-2" style="${segBorder(c)}"><span class="inline-block w-2 h-2 rounded-full bg-neutral-600"></span></td>
       <td class="px-4 py-2"><span class="font-mono font-bold text-neutral-400 text-xs">${c.code}</span></td>
-      <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}</td>
+      <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
       <td class="px-4 py-2 text-xs text-neutral-500">Available</td>
       <td class="px-4 py-2 text-neutral-500 text-xs">—</td>
       <td class="px-4 py-2"></td>
