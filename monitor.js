@@ -343,10 +343,10 @@ const commsGroupLabels = { "Base-B": "HollyLand · Base-B", "Base-C": "HollyLand
 function commsHasAccessCard(code) {
   return !!(commsByCode[code] && commsByCode[code].accessCard);
 }
-function groupedCommsHtml(cellFn, batchMap, queueMap, gridClass) {
+function groupedCommsHtml(cellFn, batchMap, queueMap, gridClass, batch) {
   return Object.keys(commsGroupLabels).map((g) => {
     // wrapper keeps the grid layout (display: contents) and makes every cell clickable to assign a volunteer
-    const cells = allComms.filter((c) => c.group === g).map((c) => `<div data-assign-code="${c.code}" title="Click to assign a volunteer" class="contents cursor-pointer">${cellFn(c, batchMap, queueMap)}</div>`).join("");
+    const cells = allComms.filter((c) => c.group === g).map((c) => `<div data-assign-code="${c.code}" data-batch="${batch || ""}" title="Click to assign a volunteer" class="contents cursor-pointer">${cellFn(c, batchMap, queueMap)}</div>`).join("");
     return `<div class="text-[9px] font-bold uppercase tracking-widest text-neutral-500 mb-1 mt-1">${commsGroupLabels[g]}</div><div class="${gridClass} mb-2">${cells}</div>`;
   }).join("");
 }
@@ -1456,28 +1456,28 @@ function renderCommsView(map) {
   if (commsView === "grid") {
     content.innerHTML =
       batchHeader("AM Batch · 9AM & 12NN", Object.keys(amMap).length, "text-sky-400", "am", amOpts) +
-      `<div class="px-4 pb-3">${groupedCommsHtml(gridCell, amMap, amQueueMap, "grid grid-cols-8 gap-2")}</div>` +
+      `<div class="px-4 pb-3">${groupedCommsHtml(gridCell, amMap, amQueueMap, "grid grid-cols-8 gap-2", "am")}</div>` +
       divider +
       batchHeader("PM Batch · 3PM & 6PM", Object.keys(pmMap).length, "text-violet-400", "pm", pmOpts) +
-      `<div class="px-4 pb-3">${groupedCommsHtml(gridCell, pmMap, pmQueueMap, "grid grid-cols-8 gap-2")}</div>`;
+      `<div class="px-4 pb-3">${groupedCommsHtml(gridCell, pmMap, pmQueueMap, "grid grid-cols-8 gap-2", "pm")}</div>`;
     wireFilterBtns();
 
   } else if (commsView === "compact") {
     content.innerHTML =
       batchHeader("AM Batch · 9AM & 12NN", Object.keys(amMap).length, "text-sky-400", "am", amOpts) +
-      `<div class="px-3 pb-3">${groupedCommsHtml(compactCell, amMap, amQueueMap, "grid grid-cols-8 gap-1.5")}</div>` +
+      `<div class="px-3 pb-3">${groupedCommsHtml(compactCell, amMap, amQueueMap, "grid grid-cols-8 gap-1.5", "am")}</div>` +
       divider +
       batchHeader("PM Batch · 3PM & 6PM", Object.keys(pmMap).length, "text-violet-400", "pm", pmOpts) +
-      `<div class="px-3 pb-3">${groupedCommsHtml(compactCell, pmMap, pmQueueMap, "grid grid-cols-8 gap-1.5")}</div>`;
+      `<div class="px-3 pb-3">${groupedCommsHtml(compactCell, pmMap, pmQueueMap, "grid grid-cols-8 gap-1.5", "pm")}</div>`;
     wireFilterBtns();
 
   } else {
     content.innerHTML =
       batchHeader("AM Batch · 9AM & 12NN", Object.keys(amMap).length, "text-sky-400", "am", amOpts) +
-      `<table class="w-full text-sm">${listThead}<tbody>${allComms.map(c => listRow(c, amMap, amQueueMap)).join("")}</tbody></table>` +
+      `<table class="w-full text-sm">${listThead}<tbody>${allComms.map(c => listRow(c, amMap, amQueueMap).replace("<tr ", '<tr data-batch="am" ')).join("")}</tbody></table>` +
       divider +
       batchHeader("PM Batch · 3PM & 6PM", Object.keys(pmMap).length, "text-violet-400", "pm", pmOpts) +
-      `<table class="w-full text-sm">${listThead}<tbody>${allComms.map(c => listRow(c, pmMap, pmQueueMap)).join("")}</tbody></table>`;
+      `<table class="w-full text-sm">${listThead}<tbody>${allComms.map(c => listRow(c, pmMap, pmQueueMap).replace("<tr ", '<tr data-batch="pm" ')).join("")}</tbody></table>`;
     wireFilterBtns();
 
     content.querySelectorAll(".comms-history-btn").forEach((btn) => {
@@ -2486,6 +2486,7 @@ async function applyCommsChange(logKey, newCommsId, oldCommsId, volunteerId, old
 const assignCommsModal = document.getElementById("assign-comms-modal");
 const assignCommsSearch = document.getElementById("assign-comms-search");
 let assignCommsCode = null;
+let assignCommsBatch = null; // "am" | "pm" of the clicked cell (decides services for new check-ins)
 
 function renderAssignCommsList() {
   const list = document.getElementById("assign-comms-list");
@@ -2504,12 +2505,19 @@ function renderAssignCommsList() {
       return aNo - bNo || (a.name || "").localeCompare(b.name || "");
     });
 
-  if (!rows.length) {
-    list.innerHTML = `<p class="text-center text-xs text-neutral-500 py-6">${Object.keys(allLogs).length ? "No matching volunteers" : "No volunteers checked in yet"}</p>`;
-    return;
-  }
+  // All registered volunteers who are not checked in (searched only when typing, max 30)
+  const checkedInIds = new Set(Object.values(allLogs).filter((l) => !l.timeOut && l.volunteerId).map((l) => l.volunteerId));
+  const others = q
+    ? allVolunteers.filter((v) => !checkedInIds.has(v.id) && `${v.name} ${v.nickname} ${v.team}`.toLowerCase().includes(q)).slice(0, 30)
+    : [];
 
   list.innerHTML = "";
+  if (!rows.length && !others.length) {
+    list.innerHTML = `<p class="text-center text-xs text-neutral-500 py-6">${q ? "No matching volunteers" : "No volunteers checked in yet. Type a name to search all registered volunteers."}</p>`;
+    return;
+  }
+  const heading = (t) => { const h = document.createElement("p"); h.className = "text-[9px] font-bold uppercase tracking-widest text-neutral-500 pt-2 pb-1"; h.textContent = t; list.appendChild(h); };
+  if (rows.length && others.length) heading("Checked in");
   rows.forEach((l) => {
     const isHolder = l.commsId === code;
     const isQueued = l.pendingCommsId === code;
@@ -2535,12 +2543,58 @@ function renderAssignCommsList() {
     }
     list.appendChild(btn);
   });
+
+  if (others.length) {
+    heading("Registered · not checked in");
+    others.forEach((v) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.volunteerId = v.id;
+      btn.className = "w-full text-left px-3 py-2 rounded-lg text-xs bg-neutral-800/60 text-neutral-300 hover:bg-neutral-700 hover:text-white flex items-center gap-2 transition";
+      const nick = v.nickname ? ` (${escapeHtml(v.nickname)})` : "";
+      btn.innerHTML = `<span class="flex-1 min-w-0"><span class="block font-semibold truncate">${escapeHtml(v.name)}${nick}</span><span class="block text-[10px] text-neutral-500 truncate">${escapeHtml(v.team || "No team")}${v.status && v.status !== "Active" ? " · " + escapeHtml(v.status) : ""}</span></span><span class="text-[9px] text-sky-400">Check in · ${escapeHtml(code)}</span>`;
+      btn.addEventListener("click", () => {
+        assignCommsModal.classList.add("hidden");
+        checkInVolunteerToComms(v, code, assignCommsBatch);
+      });
+      list.appendChild(btn);
+    });
+  }
 }
 
-function openAssignCommsModal(code) {
+// Registered volunteer who is not checked in: create a PENDING time-in for this comms (same record the
+// volunteer app writes), so it is confirmed in "Pending Time In" with Seg ID / Access ID as usual.
+async function checkInVolunteerToComms(v, code, batch) {
+  try {
+    const c = commsByCode[code];
+    const services = batch === "pm" ? (commsPmFilter === "all" ? ["3PM", "6PM"] : [commsPmFilter])
+      : batch === "am" ? (commsAmFilter === "all" ? ["9AM", "12NN"] : [commsAmFilter]) : [];
+    const ref = db.ref(`logs/${todayDate}`).push();
+    await ref.set({
+      volunteerId: v.id,
+      name: v.name,
+      timeIn: new Date().toISOString(),
+      timeOut: null,
+      segment: c.segment || "Comms",
+      role: c.role || c.assignment,
+      commsId: code,
+      numberedId: null,
+      commsStatusOut: null,
+      status: "pending",
+      services,
+    });
+    showToast(`${v.name} added to Pending Time In for comms ${code}`, "person_add", "text-teal-400");
+  } catch (e) {
+    console.error("Check-in to comms error:", e);
+    showToast("Failed to add volunteer", "error", "text-red-400");
+  }
+}
+
+function openAssignCommsModal(code, batch) {
   const c = commsByCode[code];
   if (!c || !assignCommsModal) return;
   assignCommsCode = code;
+  assignCommsBatch = batch || null;
   document.getElementById("assign-comms-target").innerHTML =
     `Comms <span class="font-mono font-black text-white">${escapeHtml(code)}</span> · ${escapeHtml(c.assignment)}${c.accessCard ? " · with access card" : ""}`;
   const holder = activeCommsMap[code];
@@ -2564,7 +2618,7 @@ assignCommsSearch?.addEventListener("input", renderAssignCommsList);
 document.getElementById("comms-content")?.addEventListener("click", (e) => {
   if (e.target.closest("button, a, input")) return;
   const el = e.target.closest("[data-assign-code]");
-  if (el) openAssignCommsModal(el.dataset.assignCode);
+  if (el) openAssignCommsModal(el.dataset.assignCode, el.dataset.batch);
 });
 
 // Keep the picker current if data changes while it is open
