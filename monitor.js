@@ -2511,13 +2511,39 @@ function renderAssignCommsList() {
     ? allVolunteers.filter((v) => !checkedInIds.has(v.id) && `${v.name} ${v.nickname} ${v.team}`.toLowerCase().includes(q)).slice(0, 30)
     : [];
 
+  // Suggestions (no query): registered, not checked in, active, whose team matches this comms' segment
+  const seg = ((commsByCode[code] || {}).segment || "").toLowerCase();
+  const suggested = !q && seg
+    ? allVolunteers
+        .filter((v) => !checkedInIds.has(v.id) && (!v.status || v.status === "Active") && !/inactive/i.test(v.remarks || "") && (v.team || "").toLowerCase().includes(seg))
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+        .slice(0, 8)
+    : [];
+
   list.innerHTML = "";
-  if (!rows.length && !others.length) {
+  if (!rows.length && !others.length && !suggested.length) {
     list.innerHTML = `<p class="text-center text-xs text-neutral-500 py-6">${q ? "No matching volunteers" : "No volunteers checked in yet. Type a name to search all registered volunteers."}</p>`;
     return;
   }
   const heading = (t) => { const h = document.createElement("p"); h.className = "text-[9px] font-bold uppercase tracking-widest text-neutral-500 pt-2 pb-1"; h.textContent = t; list.appendChild(h); };
-  if (rows.length && others.length) heading("Checked in");
+  const registeredBtn = (v, tag) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.volunteerId = v.id;
+    btn.className = "w-full text-left px-3 py-2 rounded-lg text-xs bg-neutral-800/60 text-neutral-300 hover:bg-neutral-700 hover:text-white flex items-center gap-2 transition";
+    const nick = v.nickname ? ` (${escapeHtml(v.nickname)})` : "";
+    btn.innerHTML = `<span class="flex-1 min-w-0"><span class="block font-semibold truncate">${escapeHtml(v.name)}${nick}</span><span class="block text-[10px] text-neutral-500 truncate">${escapeHtml(v.team || "No team")}${v.status && v.status !== "Active" ? " · " + escapeHtml(v.status) : ""}</span></span><span class="text-[9px] text-sky-400">${tag} · ${escapeHtml(code)}</span>`;
+    btn.addEventListener("click", () => {
+      assignCommsModal.classList.add("hidden");
+      checkInVolunteerToComms(v, code, assignCommsBatch);
+    });
+    list.appendChild(btn);
+  };
+  if (suggested.length) {
+    heading(`Suggested · ${(commsByCode[code] || {}).segment} team`);
+    suggested.forEach((v) => registeredBtn(v, "Suggested"));
+  }
+  if ((rows.length && others.length) || (rows.length && suggested.length)) heading("Checked in");
   rows.forEach((l) => {
     const isHolder = l.commsId === code;
     const isQueued = l.pendingCommsId === code;
@@ -2546,19 +2572,7 @@ function renderAssignCommsList() {
 
   if (others.length) {
     heading("Registered · not checked in");
-    others.forEach((v) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.dataset.volunteerId = v.id;
-      btn.className = "w-full text-left px-3 py-2 rounded-lg text-xs bg-neutral-800/60 text-neutral-300 hover:bg-neutral-700 hover:text-white flex items-center gap-2 transition";
-      const nick = v.nickname ? ` (${escapeHtml(v.nickname)})` : "";
-      btn.innerHTML = `<span class="flex-1 min-w-0"><span class="block font-semibold truncate">${escapeHtml(v.name)}${nick}</span><span class="block text-[10px] text-neutral-500 truncate">${escapeHtml(v.team || "No team")}${v.status && v.status !== "Active" ? " · " + escapeHtml(v.status) : ""}</span></span><span class="text-[9px] text-sky-400">Check in · ${escapeHtml(code)}</span>`;
-      btn.addEventListener("click", () => {
-        assignCommsModal.classList.add("hidden");
-        checkInVolunteerToComms(v, code, assignCommsBatch);
-      });
-      list.appendChild(btn);
-    });
+    others.forEach((v) => registeredBtn(v, "Check in"));
   }
 }
 
