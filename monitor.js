@@ -257,6 +257,7 @@ let compSearch = "";
 let activeSort = { key: "timein", dir: "desc" }; // key: "name"|"timein"|"duration"
 let compSort = { key: "timein", dir: "desc" }; // key: "name"|"segment"|"comms"|"timein"|"timeout"|"duration"
 let commsView = "grid"; // "grid" | "compact" | "list"
+let commsBatchCollapsed = (() => { try { return Object.assign({ am: false, pm: false }, JSON.parse(localStorage.getItem("commsCollapsed") || "{}")); } catch (e) { return { am: false, pm: false }; } })();
 let commsAmFilter = "all"; // "all" | "9AM" | "12NN"
 let commsPmFilter = "all"; // "all" | "3PM" | "6PM"
 let activeCommsMap = {};
@@ -1284,8 +1285,12 @@ function renderCommsView(map) {
 
   function batchHeader(label, count, colorClass, batchKey, filterOpts) {
     const pills = filterOpts.map(f => filterPill(f.label, f.current, batchKey, f.value, f.colorActive, f.colorInactive)).join("");
-    return `<div class="flex items-center gap-2 px-4 pt-3 pb-1.5 flex-wrap">
-      <span class="text-[10px] font-bold uppercase tracking-widest ${colorClass}">${label}</span>
+    const collapsed = !!commsBatchCollapsed[batchKey];
+    return `<div data-batch-header="${batchKey}" class="flex items-center gap-2 px-4 pt-3 pb-1.5 flex-wrap">
+      <button type="button" class="comms-batch-toggle flex items-center gap-1 cursor-pointer" data-batch="${batchKey}" aria-expanded="${!collapsed}" title="${collapsed ? "Expand" : "Collapse"}">
+        <span class="material-icons-round text-neutral-500" style="font-size:16px">${collapsed ? "chevron_right" : "expand_more"}</span>
+        <span class="text-[10px] font-bold uppercase tracking-widest ${colorClass}">${label}</span>
+      </button>
       <span class="text-[10px] text-neutral-600 font-mono">${count}/${allComms.length} in use</span>
       <div class="flex items-center gap-1 ml-auto">${pills}</div>
     </div>`;
@@ -1437,6 +1442,18 @@ function renderCommsView(map) {
   }
 
   function wireFilterBtns() {
+    ["am", "pm"].forEach((b) => {
+      if (!commsBatchCollapsed[b]) return;
+      const hdr = content.querySelector(`[data-batch-header="${b}"]`);
+      if (hdr && hdr.nextElementSibling) hdr.nextElementSibling.style.display = "none";
+    });
+    content.querySelectorAll(".comms-batch-toggle").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        commsBatchCollapsed[btn.dataset.batch] = !commsBatchCollapsed[btn.dataset.batch];
+        try { localStorage.setItem("commsCollapsed", JSON.stringify(commsBatchCollapsed)); } catch (e) {}
+        renderCommsView(activeCommsMap);
+      });
+    });
     content.querySelectorAll(".comms-batch-filter").forEach(btn => {
       btn.addEventListener("click", () => {
         const { batch, value } = btn.dataset;
