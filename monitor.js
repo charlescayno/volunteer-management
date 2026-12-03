@@ -1310,9 +1310,9 @@ function renderCommsView(map) {
         const displayName = volunteerNicknameMap[active.volunteerId] || (active.name || "").split(" ")[0];
         const pPos = active._queuePos || 2;
         const pTotal = active._queueTotal || 2;
-        return `<div class="relative rounded-lg border border-amber-500/40 bg-amber-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">${segStripe(c)}          <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
+        return `<div class="relative rounded-lg border-2 border-amber-500/60 bg-amber-500/10 p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[92px] group">${segStripe(c)}          <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
           <span class="text-[9px] font-semibold text-center leading-tight truncate w-full" style="${segText(c)}">${c.assignment}</span>
-          <span class="text-[10px] font-semibold text-amber-300 text-center leading-tight truncate w-full">${displayName}</span>
+          <span class="text-xs font-bold text-amber-300 text-center leading-tight truncate w-full">${displayName}</span>
           <span class="text-[8px] font-bold text-amber-500 font-mono bg-amber-500/10 px-1.5 py-0.5 rounded-full">#${pPos} of ${pTotal}</span>
         </div>`;
       }
@@ -1321,25 +1321,25 @@ function renderCommsView(map) {
       const queuedName = queued ? (volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0]) : null;
       const qTotal = active._queueTotal || 1;
       const posBadge = qTotal > 1 ? `<span class="text-[8px] font-bold text-green-500 font-mono bg-green-500/10 px-1.5 py-0.5 rounded-full">#1 of ${qTotal}</span>` : "";
-      return `<div class="relative rounded-lg border border-green-500/40 bg-green-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">${segStripe(c)}        <span class="font-mono font-black text-green-400 text-base leading-none">${c.code}</span>
+      return `<div class="relative rounded-lg border-2 border-green-500/70 bg-green-500/15 shadow-[0_0_10px_rgba(34,197,94,0.18)] p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[92px] group">${segStripe(c)}        <span class="font-mono font-black text-green-400 text-base leading-none">${c.code}</span>
         <span class="text-[9px] font-semibold text-center leading-tight truncate w-full" style="${segText(c)}">${c.assignment}</span>
-        <span class="text-[10px] font-semibold text-white text-center leading-tight truncate w-full">${displayName}</span>
-        <span class="text-[9px] text-green-600 font-mono">${since}</span>
+        <span class="text-xs font-bold text-white text-center leading-tight truncate w-full">${displayName}</span>
+        <span class="text-[9px] text-green-400 font-mono">${since}</span>
         ${posBadge}
         ${queuedName ? `<span class="text-[8px] text-amber-400 font-semibold flex items-center gap-0.5"><span class="material-icons-round" style="font-size:8px">hourglass_top</span>${queuedName}</span>` : ""}
       </div>`;
     }
     if (queued) {
       const displayName = volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0];
-      return `<div class="relative rounded-lg border border-amber-500/40 bg-amber-500/5 p-2 flex flex-col items-center gap-1 min-w-0 group">${segStripe(c)}        <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
+      return `<div class="relative rounded-lg border-2 border-amber-500/60 bg-amber-500/10 p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[92px] group">${segStripe(c)}        <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
         <span class="text-[9px] font-semibold text-center leading-tight truncate w-full" style="${segText(c)}">${c.assignment}</span>
         <span class="material-icons-round text-amber-500" style="font-size:11px">hourglass_top</span>
-        <span class="text-[10px] font-semibold text-amber-300 text-center leading-tight truncate w-full">${displayName}</span>
+        <span class="text-xs font-bold text-amber-300 text-center leading-tight truncate w-full">${displayName}</span>
         <span class="text-[9px] text-amber-700 font-mono">queued</span>
       </div>`;
     }
     const otherBatch = map[c.code];
-    return `<div class="relative rounded-lg border border-neutral-800 bg-neutral-900/50 p-2 flex flex-col items-center gap-1 min-w-0 hover:bg-neutral-800 group transition">${segStripe(c, true)}      <span class="font-mono font-bold text-neutral-400 text-base leading-none">${c.code}</span>
+    return `<div class="relative rounded-lg border-2 border-neutral-800 bg-neutral-900/50 p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[92px] hover:bg-neutral-800 group transition">${segStripe(c, true)}      <span class="font-mono font-bold text-neutral-400 text-base leading-none">${c.code}</span>
       <span class="text-[9px] font-semibold text-center leading-tight truncate w-full" style="${segText(c, true)}">${c.assignment}</span>
       <span class="text-[9px] text-neutral-500">${otherBatch ? "Other batch" : "Available"}</span>
     </div>`;
@@ -1353,9 +1353,9 @@ function renderCommsView(map) {
         const displayName = volunteerNicknameMap[active.volunteerId] || (active.name || "").split(" ")[0];
         const pPos = active._queuePos || 2;
         const pTotal = active._queueTotal || 2;
-        return `<div class="relative rounded-md bg-amber-500/10 border border-amber-500/30 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0">${segStripe(c)}
+        return `<div class="relative rounded-md bg-amber-500/15 border-2 border-amber-500/60 px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[58px]">${segStripe(c)}
           <span class="font-mono font-black text-amber-400 text-xs leading-none">${c.code}</span>
-          <span class="text-[8px] text-amber-400 truncate w-full text-center leading-tight">${displayName}</span>
+          <span class="text-[9px] font-bold text-amber-300 truncate w-full text-center leading-tight">${displayName}</span>
           <span class="text-[7px] font-bold text-amber-500 font-mono">#${pPos}/${pTotal}</span>
         </div>`;
       }
@@ -1363,21 +1363,21 @@ function renderCommsView(map) {
       const queuedName = queued ? (volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0]) : null;
       const qTotal = active._queueTotal || 1;
       const posBadge = qTotal > 1 ? `<span class="text-[7px] font-bold text-green-500 font-mono">#1/${qTotal}</span>` : "";
-      return `<div class="relative rounded-md bg-green-500/10 border border-green-500/30 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0">${segStripe(c)}
+      return `<div class="relative rounded-md bg-green-500/15 border-2 border-green-500/70 px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[58px]">${segStripe(c)}
         <span class="font-mono font-black text-green-400 text-xs leading-none">${c.code}</span>
-        <span class="text-[8px] text-neutral-400 truncate w-full text-center leading-tight">${displayName}</span>
+        <span class="text-[9px] font-bold text-white truncate w-full text-center leading-tight">${displayName}</span>
         ${posBadge}
         ${queuedName ? `<span class="text-[7px] text-amber-400 flex items-center gap-0.5"><span class="material-icons-round" style="font-size:7px">hourglass_top</span>${queuedName}</span>` : ""}
       </div>`;
     }
     if (queued) {
       const displayName = volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0];
-      return `<div class="relative rounded-md bg-amber-500/10 border border-amber-500/30 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0">${segStripe(c)}
+      return `<div class="relative rounded-md bg-amber-500/15 border-2 border-amber-500/60 px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[58px]">${segStripe(c)}
         <span class="font-mono font-black text-amber-400 text-xs leading-none">${c.code}</span>
         <span class="text-[7px] text-amber-500 flex items-center gap-0.5 justify-center"><span class="material-icons-round" style="font-size:7px">hourglass_top</span>${displayName}</span>
       </div>`;
     }
-    return `<div class="relative rounded-md bg-neutral-900 border border-neutral-800 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0 opacity-80 hover:bg-neutral-800 transition">${segStripe(c, true)}
+    return `<div class="relative rounded-md bg-neutral-900 border-2 border-neutral-800 px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[58px] opacity-80 hover:bg-neutral-800 transition">${segStripe(c, true)}
       <span class="font-mono font-bold text-neutral-400 text-xs leading-none">${c.code}</span>
       <span class="text-[8px] text-neutral-500 text-center leading-tight">—</span>
     </div>`;
