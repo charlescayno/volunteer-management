@@ -320,9 +320,8 @@ allComms.forEach((c) => { c.segment = commsSegmentByCode[c.code] || ""; });
 function segStripe(c) {
   const col = commsSegmentColors[c.segment];
   if (!col) return "";
-  // soft tint fading from the top + solid top stripe
-  return `<div data-seg-tint class="absolute inset-0 rounded-[inherit] pointer-events-none" style="background:linear-gradient(180deg, ${col}38 0%, ${col}14 45%, ${col}00 100%)"></div>` +
-    `<div data-seg="${c.segment}" class="absolute top-0 left-0 right-0 h-[3px] rounded-t-[inherit] pointer-events-none" style="background:${col}"></div>`;
+  // flat (solid) segment tint over the whole cell: no gradient, no top line
+  return `<div data-seg="${c.segment}" class="absolute inset-0 rounded-[inherit] pointer-events-none" style="background:${col}2e"></div>`;
 }
 function segText(c) {
   return `color:${commsSegmentColors[c.segment] || "#737373"}`;
