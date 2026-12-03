@@ -256,7 +256,7 @@ let activeSearch = "";
 let compSearch = "";
 let activeSort = { key: "timein", dir: "desc" }; // key: "name"|"timein"|"duration"
 let compSort = { key: "timein", dir: "desc" }; // key: "name"|"segment"|"comms"|"timein"|"timeout"|"duration"
-let commsView = "grid"; // "grid" | "compact" | "list"
+let commsView = "grid"; // "grid" | "list"
 let commsBatchCollapsed = (() => { try { return Object.assign({ am: false, pm: false }, JSON.parse(localStorage.getItem("commsCollapsed") || "{}")); } catch (e) { return { am: false, pm: false }; } })();
 let commsAmFilter = "all"; // "all" | "9AM" | "12NN"
 let commsPmFilter = "all"; // "all" | "3PM" | "6PM"
@@ -1222,7 +1222,7 @@ function renderCommsView(map) {
   const content = document.getElementById("comms-content");
   if (!content) return;
 
-  ["grid", "compact", "list"].forEach((v) => {
+  ["grid", "list"].forEach((v) => {
     const btn = document.getElementById(`comms-view-${v}`);
     if (!btn) return;
     btn.className = v === commsView
@@ -1354,44 +1354,6 @@ function renderCommsView(map) {
     </div>`;
   }
 
-  function compactCell(c, batchMap, queueMap) {
-    const active = batchMap[c.code];
-    const queued = queueMap[c.code];
-    if (active) {
-      if (active._isPending) {
-        const displayName = volunteerNicknameMap[active.volunteerId] || (active.name || "").split(" ")[0];
-        const pPos = active._queuePos || 2;
-        const pTotal = active._queueTotal || 2;
-        return `<div class="relative rounded-md bg-amber-500/15 border-2 border-amber-500/60 px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[58px]">${segStripe(c)}
-          <span class="font-mono font-black text-amber-400 text-xs leading-none">${c.code}</span>
-          <span class="text-[9px] font-bold text-amber-300 truncate w-full text-center leading-tight">${displayName}</span>
-          <span class="text-[7px] font-bold text-amber-500 font-mono">#${pPos}/${pTotal}</span>
-        </div>`;
-      }
-      const displayName = volunteerNicknameMap[active.volunteerId] || (active.name || "").split(" ")[0];
-      const queuedName = queued ? (volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0]) : null;
-      const qTotal = active._queueTotal || 1;
-      const posBadge = qTotal > 1 ? `<span class="text-[7px] font-bold text-green-500 font-mono">#1/${qTotal}</span>` : "";
-      return `<div class="relative rounded-md bg-green-500/15 border-2 border-green-500/70 px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[58px]">${segStripe(c)}${signOutBtn(active, c, 11)}
-        <span class="font-mono font-black text-green-400 text-xs leading-none">${c.code}</span>
-        <span class="text-[9px] font-bold text-white truncate w-full text-center leading-tight">${displayName}</span>
-        ${posBadge}
-        ${queuedName ? `<span class="text-[7px] text-amber-400 flex items-center gap-0.5"><span class="material-icons-round" style="font-size:7px">hourglass_top</span>${queuedName}</span>` : ""}
-      </div>`;
-    }
-    if (queued) {
-      const displayName = volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0];
-      return `<div class="relative rounded-md bg-amber-500/15 border-2 border-amber-500/60 px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[58px]">${segStripe(c)}
-        <span class="font-mono font-black text-amber-400 text-xs leading-none">${c.code}</span>
-        <span class="text-[7px] text-amber-500 flex items-center gap-0.5 justify-center"><span class="material-icons-round" style="font-size:7px">hourglass_top</span>${displayName}</span>
-      </div>`;
-    }
-    return `<div class="relative rounded-md bg-neutral-900 border-2 border-neutral-800 px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[58px] opacity-80 hover:bg-neutral-800 transition">${segStripe(c, true)}
-      <span class="font-mono font-bold text-neutral-400 text-xs leading-none">${c.code}</span>
-      <span class="text-[8px] text-neutral-500 text-center leading-tight">—</span>
-    </div>`;
-  }
-
   function listRow(c, batchMap, queueMap) {
     const active = batchMap[c.code];
     const queued = queueMap[c.code];
@@ -1483,15 +1445,6 @@ function renderCommsView(map) {
       `<div class="px-4 pb-3">${groupedCommsHtml(gridCell, pmMap, pmQueueMap, "grid grid-cols-8 gap-2", "pm")}</div>`;
     wireFilterBtns();
 
-  } else if (commsView === "compact") {
-    content.innerHTML =
-      batchHeader("AM Batch · 9AM & 12NN", Object.keys(amMap).length, "text-sky-400", "am", amOpts) +
-      `<div class="px-3 pb-3">${groupedCommsHtml(compactCell, amMap, amQueueMap, "grid grid-cols-8 gap-1.5", "am")}</div>` +
-      divider +
-      batchHeader("PM Batch · 3PM & 6PM", Object.keys(pmMap).length, "text-violet-400", "pm", pmOpts) +
-      `<div class="px-3 pb-3">${groupedCommsHtml(compactCell, pmMap, pmQueueMap, "grid grid-cols-8 gap-1.5", "pm")}</div>`;
-    wireFilterBtns();
-
   } else {
     content.innerHTML =
       batchHeader("AM Batch · 9AM & 12NN", Object.keys(amMap).length, "text-sky-400", "am", amOpts) +
@@ -1521,7 +1474,7 @@ function renderCommsView(map) {
 }
 
 // View toggle handlers
-["grid", "compact", "list"].forEach((v) => {
+["grid", "list"].forEach((v) => {
   document.getElementById(`comms-view-${v}`)?.addEventListener("click", () => {
     commsView = v;
     renderCommsView(activeCommsMap);
@@ -3321,141 +3274,3 @@ async function triggerDailyBackup(isAuto = false) {
 
 document.getElementById("download-json-backup-btn")?.addEventListener("click", downloadFullBackupJSON);
 document.getElementById("trigger-sheets-snapshot-btn")?.addEventListener("click", () => triggerDailyBackup(false));
-
-
-// =============================
-// Data Analytics Dashboard (Chart.js)
-// =============================
-const analyticsView = document.getElementById("analytics-view");
-let chartArrivals, chartSegments;
-
-document.getElementById("toggle-analytics-btn")?.addEventListener("click", () => {
-  document.querySelector(".max-w-5xl").classList.add("hidden"); // Hide Monitor Grid
-  document.getElementById("volunteers-view").classList.add("hidden"); // Hide Directory
-  analyticsView.classList.remove("hidden");
-  renderAnalytics();
-});
-
-document.getElementById("back-to-monitor-from-analytics")?.addEventListener("click", () => {
-  analyticsView.classList.add("hidden");
-  document.querySelector(".max-w-5xl").classList.remove("hidden");
-});
-
-// FAQ Modal Logic
-const faqModal = document.getElementById("faq-modal");
-document.getElementById("toggle-faq-btn")?.addEventListener("click", () => {
-  faqModal.classList.remove("hidden");
-});
-document.getElementById("faq-close-btn")?.addEventListener("click", () => {
-  faqModal.classList.add("hidden");
-});
-
-function renderAnalytics() {
-  if (!window.Chart) {
-    console.warn("Chart.js not loaded.");
-    return;
-  }
-
-  // 1. Process Peak Arrivals Data
-  const arrivalCounts = {}; // hour -> count
-  Object.values(allLogs).forEach(log => {
-    if (log.timeIn && log.status !== "pending") {
-      const hour = new Date(log.timeIn).getHours();
-      const label = hour < 12 ? `${hour}AM` : hour === 12 ? "12PM" : `${hour - 12}PM`;
-      arrivalCounts[label] = (arrivalCounts[label] || 0) + 1;
-    }
-  });
-
-  // Sort hours chronologically (roughly starting from early morning)
-  const hourOrder = ["6AM","7AM","8AM","9AM","10AM","11AM","12PM","1PM","2PM","3PM","4PM","5PM","6PM","7PM","8PM","9PM","10PM"];
-  const arrivalLabels = [];
-  const arrivalData = [];
-  hourOrder.forEach(h => {
-    if (arrivalCounts[h] !== undefined) {
-      arrivalLabels.push(h);
-      arrivalData.push(arrivalCounts[h]);
-    }
-  });
-
-  if (chartArrivals) chartArrivals.destroy();
-  const ctxArr = document.getElementById("chart-arrivals");
-  if (ctxArr) {
-    chartArrivals = new Chart(ctxArr, {
-      type: "line",
-      data: {
-        labels: arrivalLabels,
-        datasets: [{
-          label: "Check-ins",
-          data: arrivalData,
-          borderColor: "#38bdf8", // sky-400
-          backgroundColor: "rgba(56, 189, 248, 0.2)",
-          borderWidth: 3,
-          tension: 0.3,
-          fill: true,
-          pointBackgroundColor: "#fff",
-          pointBorderColor: "#38bdf8",
-          pointRadius: 4,
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: { mode: 'index', intersect: false }
-        },
-        scales: {
-          y: { beginAtZero: true, ticks: { stepSize: 1, color: "#737373" }, grid: { color: "#262626" } },
-          x: { ticks: { color: "#737373" }, grid: { display: false } }
-        }
-      }
-    });
-  }
-
-  // 2. Process Segment Distribution Data
-  const segmentCounts = {};
-  Object.values(allLogs).forEach(log => {
-    if (log.status !== "pending") {
-      let seg = log.segment || "Unassigned";
-      // Merge variations if needed, but fallback is just using the string
-      segmentCounts[seg] = (segmentCounts[seg] || 0) + 1;
-    }
-  });
-
-  const segLabels = Object.keys(segmentCounts).sort((a,b) => segmentCounts[b] - segmentCounts[a]);
-  const segData = segLabels.map(l => segmentCounts[l]);
-
-  if (chartSegments) chartSegments.destroy();
-  const ctxSeg = document.getElementById("chart-segments");
-  if (ctxSeg) {
-    chartSegments = new Chart(ctxSeg, {
-      type: "bar",
-      data: {
-        labels: segLabels,
-        datasets: [{
-          label: "Volunteers",
-          data: segData,
-          backgroundColor: "#a78bfa", // violet-400
-          borderRadius: 4,
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false }
-        },
-        scales: {
-          y: { beginAtZero: true, ticks: { stepSize: 1, color: "#737373" }, grid: { color: "#262626" } },
-          x: { ticks: { color: "#a3a3a3", maxRotation: 45, minRotation: 45 }, grid: { display: false } }
-        }
-      }
-    });
-  }
-
-}
-
-// Re-render charts when data changes if analytics view is active
-db.ref(logsPath).on("value", () => {
-  if (!analyticsView.classList.contains("hidden")) renderAnalytics();
-});
