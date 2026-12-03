@@ -631,7 +631,6 @@ if (document.getElementById("time-out-btn")) {
 // Segment → Role Mapping
 // =============================
 const segmentRoles = {
-  // Camera — A1-A8 (Camera 1-8), B1 (Camera 9), B8 (Camera 10)
   "Audio": [
     "FOH",
     "FOH Assistant",
@@ -661,6 +660,7 @@ const segmentRoles = {
   "Camera": [
     "Camera Director",
     "Technical Director (Switcher)",
+    "Camera 11",
     "Cameraman 1 (Main Follow)",
     "Cameraman 2 (Main Full/TV)",
     "Cameraman 3 (Wide)",
@@ -686,6 +686,7 @@ const segmentRoles = {
   ],
   "Graphics": [
     "Graphics Team Lead",
+    "Graphics SB Producer",
     "Main LED Switcher",
     "Main LED Graphics Operator",
     "BCR Coordinator",
@@ -708,6 +709,7 @@ const segmentRoles = {
   ],
   "Live Prod Crew": [
     "Graphics Playback",
+    "Tech Support - Staff / Crew",
     "Soundbooth Support",
     "BCR Support",
     "Stage & Roving Support",
@@ -747,37 +749,41 @@ let currentSegmentColor = defaultColor;
 // Role → Comms Code Mapping (Sunday)
 // =============================
 const roleToComms = {
-  // Camera — A1-A8 (Camera 1-8), B1 (Camera 9), B8 (Camera 10)
-  "Cameraman 1 (Main Follow)": "A1",
-  "Cameraman 2 (Main Full/TV)": "A2",
-  "Cameraman 3 (Wide)": "A3",
-  "Cameraman 4 (Side)": "A4",
-  "Cameraman 5 (PTZ)": "A5",
-  "Cameraman 6 (Gimbal)": "A6",
-  "Cameraman 7 (Gimbal)": "A7",
-  "Cameraman 8 (Crane)": "A8",
-  "Cameraman 9 (Stage Left)": "B1",
-  "Camera 10 (Stage Right)": "B8",
-  // Camera — B2
-  "Camera Support": "B2",
-  // Lights — B3
-  "Lights Team Lead": "B3",
-  // Stage — B4, B5, B6, C8
-  "Stage Manager": "B4",
-  "Assistant Stage Manager 1": "B5",
-  "Assistant Stage Manager 2": "B6",
-  "Speaker Care": "C8",
-  // Audio — C5, C6, C7
-  "FOH": "C5",
-  "BC Mix": "C6",
-  "RF Tech": "C7",
-  // Graphics — C2, C3, C4
-  "Main LED Switcher": "C2",     // Soundbooth
-  "Graphics Playback": "C3",
-  "BCR Coordinator": "C4",
-  // Comms (staff) — B7, C1
-  "Stage/Equipment Lead": "B7",
-  "Program Coordinator": "C1",
+  // NOTE: keep in sync with allComms in monitor.js. No "A" comms anymore.
+  // Synco 1, 2, 4, 5, 6 are fixed people (no role); Synco 17 is vacant (assigned manually in monitor).
+  // HollyLand Base-B: Cam 1-8
+  "Cameraman 1 (Main Follow)": "B1",
+  "Cameraman 2 (Main Full/TV)": "B2",
+  "Cameraman 3 (Wide)": "B3",
+  "Cameraman 4 (Side)": "B4",
+  "Cameraman 5 (PTZ)": "B5",
+  "Cameraman 6 (Gimbal)": "B6",
+  "Cameraman 7 (Gimbal)": "B7",
+  "Cameraman 8 (Crane)": "B8",
+  // HollyLand Base-C: Cam 9-11, Switcher, Director, Lights, Tech Support
+  "Cameraman 9 (Stage Left)": "C1",
+  "Camera 10 (Stage Right)": "C2",
+  "Camera 11": "C3",
+  "Technical Director (Switcher)": "C4",
+  "Camera Director": "C5",
+  "Lights Team Lead": "C6",
+  "Lighting Operator": "C7",
+  "Tech Support - Staff / Crew": "C8",
+  // Synco
+  "Speaker Care": "3",
+  "BCR Coordinator": "7",
+  "Main LED Switcher": "8",            // Graphics SB Switcher
+  "Stage Manager": "9",
+  "Assistant Stage Manager 1": "10",
+  "Assistant Stage Manager 2": "11",
+  "Stage Mentor": "12",
+  "Graphics Switcher": "13",           // Graphics BCR Switcher
+  "Graphics SB Producer": "14",
+  "Graphics Playback": "15",           // Graphics BCR Playback
+  "Teleprompter Operator": "16",       // Graphics BCR Teleprompter
+  "FOH Assistant": "18",               // Audio - FOH Assist
+  "BC Mix": "19",
+  "RF Tech": "20",
 };
 
 // =============================

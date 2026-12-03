@@ -268,31 +268,58 @@ let activeCommsMap = {};
 
 // All comms codes with their default assignment (role name)
 const allComms = [
-  { code: "A1", assignment: "Camera 1", role: "Cameraman 1 (Main Follow)" },
-  { code: "A2", assignment: "Camera 2", role: "Cameraman 2 (Main Full/TV)" },
-  { code: "A3", assignment: "Camera 3", role: "Cameraman 3 (Wide)" },
-  { code: "A4", assignment: "Camera 4", role: "Cameraman 4 (Side)" },
-  { code: "A5", assignment: "Camera 5", role: "Cameraman 5 (PTZ)" },
-  { code: "A6", assignment: "Camera 6", role: "Cameraman 6 (Gimbal)" },
-  { code: "A7", assignment: "Camera 7", role: "Cameraman 7 (Gimbal)" },
-  { code: "A8", assignment: "Camera 8", role: "Cameraman 8 (Crane)" },
-  { code: "B1", assignment: "Camera 9", role: "Cameraman 9 (Stage Left)" },
-  { code: "B2", assignment: "Camera Support", role: "Camera Support" },
-  { code: "B3", assignment: "Lights", role: "Lights Team Lead" },
-  { code: "B4", assignment: "Stage Manager", role: "Stage Manager" },
-  { code: "B5", assignment: "Asst Stage Mgr 1", role: "Assistant Stage Manager 1" },
-  { code: "B6", assignment: "Asst Stage Mgr 2", role: "Assistant Stage Manager 2" },
-  { code: "B7", assignment: "Stage/Equip Lead", role: "Stage/Equipment Lead" },
-  { code: "B8", assignment: "Camera 10", role: "Camera 10 (Stage Right)" },
-  { code: "C1", assignment: "Program Coord", role: "Program Coordinator" },
-  { code: "C2", assignment: "Soundbooth", role: "Main LED Switcher" },
-  { code: "C3", assignment: "Graphics Playback", role: "Graphics Playback" },
-  { code: "C4", assignment: "BCR Coordinator", role: "BCR Coordinator" },
-  { code: "C5", assignment: "FOH", role: "FOH" },
-  { code: "C6", assignment: "BC Mix", role: "BC Mix" },
-  { code: "C7", assignment: "RF Tech", role: "RF Tech" },
-  { code: "C8", assignment: "Speaker Care", role: "Speaker Care" },
+  // group: "Base-B" | "Base-C" (HollyLand) | "Synco"; accessCard = has access card; fixed = pre-assigned person (no role pick)
+  // Base-B (HollyLand)
+  { group: "Base-B", code: "B1", assignment: "Cam 1", role: "Cameraman 1 (Main Follow)", accessCard: true },
+  { group: "Base-B", code: "B2", assignment: "Cam 2", role: "Cameraman 2 (Main Full/TV)", accessCard: false },
+  { group: "Base-B", code: "B3", assignment: "Cam 3", role: "Cameraman 3 (Wide)", accessCard: false },
+  { group: "Base-B", code: "B4", assignment: "Cam 4", role: "Cameraman 4 (Side)", accessCard: false },
+  { group: "Base-B", code: "B5", assignment: "Cam 5", role: "Cameraman 5 (PTZ)", accessCard: false },
+  { group: "Base-B", code: "B6", assignment: "Cam 6", role: "Cameraman 6 (Gimbal)", accessCard: true },
+  { group: "Base-B", code: "B7", assignment: "Cam 7", role: "Cameraman 7 (Gimbal)", accessCard: true },
+  { group: "Base-B", code: "B8", assignment: "Cam 8", role: "Cameraman 8 (Crane)", accessCard: false },
+  // Base-C (HollyLand)
+  { group: "Base-C", code: "C1", assignment: "Cam 9", role: "Cameraman 9 (Stage Left)", accessCard: false },
+  { group: "Base-C", code: "C2", assignment: "Cam 10", role: "Camera 10 (Stage Right)", accessCard: false },
+  { group: "Base-C", code: "C3", assignment: "Cam 11", role: "Camera 11", accessCard: false },
+  { group: "Base-C", code: "C4", assignment: "Camera Switcher", role: "Technical Director (Switcher)", accessCard: true },
+  { group: "Base-C", code: "C5", assignment: "Camera Director", role: "Camera Director", accessCard: false },
+  { group: "Base-C", code: "C6", assignment: "Lights", role: "Lights Team Lead", accessCard: true },
+  { group: "Base-C", code: "C7", assignment: "Lights", role: "Lighting Operator", accessCard: false },
+  { group: "Base-C", code: "C8", assignment: "Tech Support", role: "Tech Support - Staff / Crew", accessCard: false },
+  // Synco
+  { group: "Synco", code: "1", assignment: "Marco", role: "", accessCard: false, fixed: true },
+  { group: "Synco", code: "2", assignment: "Cathmeg", role: "", accessCard: false, fixed: true },
+  { group: "Synco", code: "3", assignment: "Speaker Care", role: "Speaker Care", accessCard: true },
+  { group: "Synco", code: "4", assignment: "Inns", role: "", accessCard: false, fixed: true },
+  { group: "Synco", code: "5", assignment: "Rey Mediante", role: "", accessCard: false, fixed: true },
+  { group: "Synco", code: "6", assignment: "Jaypee Macasa", role: "", accessCard: false, fixed: true },
+  { group: "Synco", code: "7", assignment: "BCR Coordinator", role: "BCR Coordinator", accessCard: true },
+  { group: "Synco", code: "8", assignment: "SB Switcher", role: "Main LED Switcher", accessCard: true },
+  { group: "Synco", code: "9", assignment: "Stage Manager", role: "Stage Manager", accessCard: false },
+  { group: "Synco", code: "10", assignment: "Asst Stage Mgr", role: "Assistant Stage Manager 1", accessCard: true },
+  { group: "Synco", code: "11", assignment: "Asst Stage Mgr", role: "Assistant Stage Manager 2", accessCard: true },
+  { group: "Synco", code: "12", assignment: "Stage Mentor", role: "Stage Mentor", accessCard: true },
+  { group: "Synco", code: "13", assignment: "BCR Switcher", role: "Graphics Switcher", accessCard: true },
+  { group: "Synco", code: "14", assignment: "SB Producer (Kristine)", role: "Graphics SB Producer", accessCard: false },
+  { group: "Synco", code: "15", assignment: "BCR Playback", role: "Graphics Playback", accessCard: false },
+  { group: "Synco", code: "16", assignment: "BCR Teleprompter", role: "Teleprompter Operator", accessCard: false },
+  { group: "Synco", code: "17", assignment: "Vacant", role: "", accessCard: false, vacant: true },
+  { group: "Synco", code: "18", assignment: "FOH Assist", role: "FOH Assistant", accessCard: true },
+  { group: "Synco", code: "19", assignment: "BC Mix", role: "BC Mix", accessCard: false },
+  { group: "Synco", code: "20", assignment: "RF Tech", role: "RF Tech", accessCard: true },
 ];
+const commsByCode = Object.fromEntries(allComms.map((c) => [c.code, c]));
+const commsGroupLabels = { "Base-B": "HollyLand · Base-B", "Base-C": "HollyLand · Base-C", "Synco": "Synco" };
+function commsHasAccessCard(code) {
+  return !!(commsByCode[code] && commsByCode[code].accessCard);
+}
+function groupedCommsHtml(cellFn, batchMap, queueMap, gridClass) {
+  return Object.keys(commsGroupLabels).map((g) => {
+    const cells = allComms.filter((c) => c.group === g).map((c) => cellFn(c, batchMap, queueMap)).join("");
+    return `<div class="text-[9px] font-bold uppercase tracking-widest text-neutral-500 mb-1 mt-1">${commsGroupLabels[g]}</div><div class="${gridClass} mb-2">${cells}</div>`;
+  }).join("");
+}
 
 // =============================
 // Helpers
@@ -476,9 +503,11 @@ function renderTable() {
       // Access ID input
       const accessIdTd = document.createElement("td");
       accessIdTd.className = "px-4 py-2 text-sm";
+      // Access cards exist only on some comms (accessCard flag in allComms)
+      const noCardComms = log.commsId && log.commsId !== "NONE" && commsByCode[log.commsId] && !commsByCode[log.commsId].accessCard;
       accessIdTd.innerHTML = `
         <div class="flex items-center gap-1">
-          <input type="text" placeholder="#" data-key="${log.key}" class="pending-accessid-input w-20 px-2 py-1.5 bg-neutral-800 border border-neutral-700 rounded text-center text-white text-xs font-mono focus:outline-none focus:border-amber-400" />
+          <input type="text" placeholder="${noCardComms ? "no card" : "#"}" ${noCardComms ? "disabled" : ""} data-key="${log.key}" class="pending-accessid-input w-20 px-2 py-1.5 bg-neutral-800 border border-neutral-700 rounded text-center text-white text-xs font-mono focus:outline-none focus:border-amber-400 ${noCardComms ? "opacity-40 cursor-not-allowed" : ""}" />
         </div>
       `;
       row.appendChild(accessIdTd);
@@ -1418,19 +1447,19 @@ function renderCommsView(map) {
   if (commsView === "grid") {
     content.innerHTML =
       batchHeader("AM Batch · 9AM & 12NN", Object.keys(amMap).length, "text-sky-400", "am", amOpts) +
-      `<div class="px-4 pb-3 grid grid-cols-8 gap-2">${allComms.map(c => gridCell(c, amMap, amQueueMap)).join("")}</div>` +
+      `<div class="px-4 pb-3">${groupedCommsHtml(gridCell, amMap, amQueueMap, "grid grid-cols-8 gap-2")}</div>` +
       divider +
       batchHeader("PM Batch · 3PM & 6PM", Object.keys(pmMap).length, "text-violet-400", "pm", pmOpts) +
-      `<div class="px-4 pb-3 grid grid-cols-8 gap-2">${allComms.map(c => gridCell(c, pmMap, pmQueueMap)).join("")}</div>`;
+      `<div class="px-4 pb-3">${groupedCommsHtml(gridCell, pmMap, pmQueueMap, "grid grid-cols-8 gap-2")}</div>`;
     wireFilterBtns();
 
   } else if (commsView === "compact") {
     content.innerHTML =
       batchHeader("AM Batch · 9AM & 12NN", Object.keys(amMap).length, "text-sky-400", "am", amOpts) +
-      `<div class="px-3 pb-3 grid grid-cols-8 gap-1.5">${allComms.map(c => compactCell(c, amMap, amQueueMap)).join("")}</div>` +
+      `<div class="px-3 pb-3">${groupedCommsHtml(compactCell, amMap, amQueueMap, "grid grid-cols-8 gap-1.5")}</div>` +
       divider +
       batchHeader("PM Batch · 3PM & 6PM", Object.keys(pmMap).length, "text-violet-400", "pm", pmOpts) +
-      `<div class="px-3 pb-3 grid grid-cols-8 gap-1.5">${allComms.map(c => compactCell(c, pmMap, pmQueueMap)).join("")}</div>`;
+      `<div class="px-3 pb-3">${groupedCommsHtml(compactCell, pmMap, pmQueueMap, "grid grid-cols-8 gap-1.5")}</div>`;
     wireFilterBtns();
 
   } else {
