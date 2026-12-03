@@ -317,10 +317,11 @@ const commsSegmentByCode = {
   "18": "Audio", "19": "Audio", "20": "Audio",
 };
 allComms.forEach((c) => { c.segment = commsSegmentByCode[c.code] || ""; });
-function segStripe(c) {
+// subtle = nobody on this comms: very faint tint; otherwise normal tint
+function segStripe(c, subtle) {
   const col = commsSegmentColors[c.segment];
   // flat (solid) segment tint over the whole cell: no gradient, no top line
-  const tint = col ? `<div data-seg="${c.segment}" class="absolute inset-0 rounded-[inherit] pointer-events-none" style="background:${col}2e"></div>` : "";
+  const tint = col ? `<div data-seg="${c.segment}" data-subtle="${subtle ? 1 : 0}" class="absolute inset-0 rounded-[inherit] pointer-events-none" style="background:${col}${subtle ? "12" : "2e"}"></div>` : "";
   return tint + (c.accessCard ? accessNote(c, false) : "");
 }
 // Small "ACCESS" note for comms that come with an access card (inline = inside list row text)
@@ -330,12 +331,13 @@ function accessNote(c, inline) {
   if (inline) return `<span data-access title="Comes with an access card" class="inline-block w-1.5 h-1.5 rounded-full bg-yellow-400/70 ml-1.5 align-middle"></span>`;
   return `<div data-access title="Comes with an access card" class="absolute top-1.5 right-1.5 z-10 w-1.5 h-1.5 rounded-full bg-yellow-400/70"></div>`;
 }
-function segText(c) {
-  return `color:${commsSegmentColors[c.segment] || "#737373"}`;
-}
-function segBorder(c) {
+function segText(c, subtle) {
   const col = commsSegmentColors[c.segment];
-  return col ? `border-left:3px solid ${col}` : "";
+  return `color:${col ? col + (subtle ? "99" : "") : "#737373"}`;
+}
+function segBorder(c, subtle) {
+  const col = commsSegmentColors[c.segment];
+  return col ? `border-left:3px solid ${col}${subtle ? "66" : ""}` : "";
 }
 const commsGroupLabels = { "Base-B": "HollyLand · Base-B", "Base-C": "HollyLand · Base-C", "Synco": "Synco" };
 function commsHasAccessCard(code) {
@@ -1336,8 +1338,8 @@ function renderCommsView(map) {
       </div>`;
     }
     const otherBatch = map[c.code];
-    return `<div class="relative rounded-lg border border-neutral-800 bg-neutral-900/50 p-2 flex flex-col items-center gap-1 min-w-0 hover:bg-neutral-800 group transition">${segStripe(c)}      <span class="font-mono font-bold text-neutral-400 text-base leading-none">${c.code}</span>
-      <span class="text-[9px] font-semibold text-center leading-tight truncate w-full" style="${segText(c)}">${c.assignment}</span>
+    return `<div class="relative rounded-lg border border-neutral-800 bg-neutral-900/50 p-2 flex flex-col items-center gap-1 min-w-0 hover:bg-neutral-800 group transition">${segStripe(c, true)}      <span class="font-mono font-bold text-neutral-400 text-base leading-none">${c.code}</span>
+      <span class="text-[9px] font-semibold text-center leading-tight truncate w-full" style="${segText(c, true)}">${c.assignment}</span>
       <span class="text-[9px] text-neutral-500">${otherBatch ? "Other batch" : "Available"}</span>
     </div>`;
   }
@@ -1374,7 +1376,7 @@ function renderCommsView(map) {
         <span class="text-[7px] text-amber-500 flex items-center gap-0.5 justify-center"><span class="material-icons-round" style="font-size:7px">hourglass_top</span>${displayName}</span>
       </div>`;
     }
-    return `<div class="relative rounded-md bg-neutral-900 border border-neutral-800 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0 opacity-80 hover:bg-neutral-800 transition">${segStripe(c)}
+    return `<div class="relative rounded-md bg-neutral-900 border border-neutral-800 px-1.5 py-1.5 flex flex-col items-center gap-0.5 min-w-0 opacity-80 hover:bg-neutral-800 transition">${segStripe(c, true)}
       <span class="font-mono font-bold text-neutral-400 text-xs leading-none">${c.code}</span>
       <span class="text-[8px] text-neutral-500 text-center leading-tight">—</span>
     </div>`;
@@ -1420,9 +1422,9 @@ function renderCommsView(map) {
       </tr>`;
     }
     return `<tr class="border-b border-neutral-800/30 opacity-80 hover:bg-neutral-800/50 transition">
-      <td class="px-4 py-2" style="${segBorder(c)}"><span class="inline-block w-2 h-2 rounded-full bg-neutral-600"></span></td>
+      <td class="px-4 py-2" style="${segBorder(c, true)}"><span class="inline-block w-2 h-2 rounded-full bg-neutral-600"></span></td>
       <td class="px-4 py-2"><span class="font-mono font-bold text-neutral-400 text-xs">${c.code}</span></td>
-      <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
+      <td class="px-4 py-2 text-xs font-semibold" style="${segText(c, true)}">${c.assignment}${accessNote(c, true)}</td>
       <td class="px-4 py-2 text-xs text-neutral-500">Available</td>
       <td class="px-4 py-2 text-neutral-500 text-xs">—</td>
       <td class="px-4 py-2"></td>
