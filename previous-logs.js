@@ -164,6 +164,9 @@ function sortPreviousEntries(entries) {
   });
 }
 
+let calendarEntries = [];
+let prevView = "list";
+
 function filterAndRenderPreviousLogs() {
   const searchTerm = (document.getElementById("prev-logs-search").value || "").toLowerCase().trim();
 
@@ -174,26 +177,22 @@ function filterAndRenderPreviousLogs() {
       return haystack.includes(searchTerm);
     });
   }
-  if (prevLogsDateFilter) {
-    entries = entries.filter((e) => e.date === prevLogsDateFilter);
-  }
-  if (prevLogsSegFilter !== "all") {
-    entries = entries.filter((e) => e.segment === prevLogsSegFilter);
-  }
-  if (prevLogsCommsFilter === "has") {
-    entries = entries.filter((e) => e.commsId && e.commsId !== "NONE");
-  } else if (prevLogsCommsFilter === "none") {
-    entries = entries.filter((e) => !e.commsId || e.commsId === "NONE");
-  }
-  if (prevLogsIdFilter === "has") {
-    entries = entries.filter((e) => !e.noId);
-  } else if (prevLogsIdFilter === "none") {
-    entries = entries.filter((e) => e.noId === true);
-  }
+  const applyRest = (list) => {
+    if (prevLogsSegFilter !== "all") list = list.filter((e) => e.segment === prevLogsSegFilter);
+    if (prevLogsCommsFilter === "has") list = list.filter((e) => e.commsId && e.commsId !== "NONE");
+    else if (prevLogsCommsFilter === "none") list = list.filter((e) => !e.commsId || e.commsId === "NONE");
+    if (prevLogsIdFilter === "has") list = list.filter((e) => !e.noId);
+    else if (prevLogsIdFilter === "none") list = list.filter((e) => e.noId === true);
+    return list;
+  };
+  calendarEntries = applyRest(entries); // everything except the date filter
+  if (prevLogsDateFilter) entries = entries.filter((e) => e.date === prevLogsDateFilter);
+  entries = applyRest(entries);
 
   filteredPreviousEntries = sortPreviousEntries(entries);
   updatePrevSortArrows();
   renderPreviousLogsPage();
+  if (prevView === "cal") renderBigCalendar();
 }
 
 function renderPreviousLogsPage() {
@@ -808,3 +807,81 @@ modal.addEventListener("click", (e) => {
 
 });
 
+
+
+// =============================
+// Calendar view (month grid with a count per day)
+// =============================
+function selectPrevDate(dateStr) {
+  prevLogsDateFilter = prevLogsDateFilter === dateStr ? null : dateStr;
+  document.getElementById("prev-logs-calendar-label").textContent = prevLogsDateFilter
+    ? new Date(prevLogsDateFilter + "T00:00:00").toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })
+    : "All Dates";
+  const calBtn = document.getElementById("prev-logs-calendar-btn");
+  if (prevLogsDateFilter) calBtn.classList.add("border-white/30", "text-white");
+  else calBtn.classList.remove("border-white/30", "text-white");
+  prevLogsPage = 1;
+  renderCalendar();
+}
+
+function renderBigCalendar() {
+  const grid = document.getElementById("prev-cal-big");
+  const label = document.getElementById("prev-cal-big-label");
+  if (!grid || !label) return;
+  label.textContent = new Date(calendarYear, calendarMonth, 1).toLocaleDateString([], { month: "long", year: "numeric" });
+
+  const perDate = {};
+  calendarEntries.forEach((e) => {
+    const d = (perDate[e.date] = perDate[e.date] || { logs: 0, people: new Set() });
+    d.logs++;
+    d.people.add(e.volunteerId || e.name || e.key);
+  });
+
+  const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+  const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+  grid.innerHTML = "";
+  for (let i = 0; i < firstDay; i++) grid.appendChild(document.createElement("div"));
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${calendarYear}-${String(calendarMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const info = perDate[dateStr];
+    const isToday = dateStr === todayDate;
+    const isSelected = prevLogsDateFilter === dateStr;
+    const cell = document.createElement(info ? "button" : "div");
+    cell.dataset.date = dateStr;
+    cell.className = [
+      "text-left rounded-lg border p-2 min-h-[76px] flex flex-col gap-1 transition",
+      isSelected ? "border-white bg-neutral-800" : info ? "border-neutral-700 bg-neutral-900 hover:bg-neutral-800 hover:border-neutral-500 cursor-pointer" : "border-neutral-800/60 bg-neutral-950",
+    ].join(" ");
+    cell.innerHTML = `<span class="text-xs font-bold ${isToday ? "text-green-400" : info ? "text-white" : "text-neutral-700"}">${d}${isToday ? ' <span class="text-[9px] font-semibold">TODAY</span>' : ""}</span>` +
+      (info ? `<span class="text-[11px] font-mono text-sky-400">${info.logs} log${info.logs !== 1 ? "s" : ""}</span><span class="text-[10px] text-neutral-500">${info.people.size} ${info.people.size !== 1 ? "people" : "person"}</span>` : "");
+    if (info) cell.addEventListener("click", () => { selectPrevDate(dateStr); setPrevView("list"); filterAndRenderPreviousLogs(); });
+    grid.appendChild(cell);
+  }
+}
+
+function setPrevView(v) {
+  prevView = v;
+  const listEls = [document.getElementById("previous-logs-body").closest(".bg-neutral-900"), document.getElementById("prev-logs-page-info").parentElement];
+  listEls.forEach((el) => el && el.classList.toggle("hidden", v === "cal"));
+  document.getElementById("prev-calendar-view").classList.toggle("hidden", v !== "cal");
+  const on = "px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 bg-neutral-700 text-white transition";
+  const off = "px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 text-neutral-500 hover:text-white transition";
+  document.getElementById("prev-view-list").className = v === "list" ? on : off;
+  document.getElementById("prev-view-cal").className = v === "cal" ? on : off;
+  if (v === "cal") renderBigCalendar();
+}
+
+document.getElementById("prev-view-list")?.addEventListener("click", () => setPrevView("list"));
+document.getElementById("prev-view-cal")?.addEventListener("click", () => setPrevView("cal"));
+document.getElementById("prev-cal-big-prev")?.addEventListener("click", () => {
+  calendarMonth--; if (calendarMonth < 0) { calendarMonth = 11; calendarYear--; }
+  renderBigCalendar(); renderCalendar();
+});
+document.getElementById("prev-cal-big-next")?.addEventListener("click", () => {
+  calendarMonth++; if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; }
+  renderBigCalendar(); renderCalendar();
+});
+document.getElementById("prev-cal-big-clear")?.addEventListener("click", () => {
+  if (prevLogsDateFilter) { selectPrevDate(prevLogsDateFilter); filterAndRenderPreviousLogs(); }
+});
+setPrevView("list");
