@@ -179,6 +179,7 @@ if (themeToggleBtn) {
         const isLight = document.documentElement.classList.contains('light-theme');
         localStorage.setItem('vm-theme', isLight ? 'light' : 'dark');
         themeToggleIcon.textContent = isLight ? 'dark_mode' : 'light_mode';
+        try { renderCommsView(activeCommsMap); } catch (e) { /* grid not ready yet */ }
     });
 }
 
@@ -312,6 +313,10 @@ const allComms = [
 const commsByCode = Object.fromEntries(allComms.map((c) => [c.code, c]));
 // Segment sub-accent: each comms belongs to a segment via its default role (fixed people / vacant have none)
 const commsSegmentColors = { Camera: "#ef4444", Lights: "#eab308", Stage: "#8b5cf6", Graphics: "#f97316", Audio: "#22c55e", "Live Prod Crew": "#14b8a6", "Volunteer Management": "#3b82f6" };
+// Darker shades for readable text on white (light theme)
+const commsSegmentColorsLight = { Camera: "#b91c1c", Lights: "#a16207", Stage: "#6d28d9", Graphics: "#c2410c", Audio: "#15803d", "Live Prod Crew": "#0f766e", "Volunteer Management": "#1d4ed8" };
+const isLightTheme = () => document.documentElement.classList.contains("light-theme");
+const segCol = (c) => (isLightTheme() ? commsSegmentColorsLight : commsSegmentColors)[c.segment];
 const commsSegmentLabels = { Camera: "Camera", Lights: "Lights", Stage: "Stage", Graphics: "Graphics", Audio: "Audio", "Live Prod Crew": "Crew", "Volunteer Management": "Vol. Mgmt" };
 const commsSegmentByCode = {
   B1: "Camera", B2: "Camera", B3: "Camera", B4: "Camera", B5: "Camera", B6: "Camera", B7: "Camera", B8: "Camera",
@@ -324,9 +329,10 @@ const commsSegmentByCode = {
 allComms.forEach((c) => { c.segment = commsSegmentByCode[c.code] || ""; });
 // subtle = nobody on this comms: very faint tint; otherwise normal tint
 function segStripe(c, subtle) {
-  const col = commsSegmentColors[c.segment];
+  const light = isLightTheme();
+  const col = segCol(c);
   // flat (solid) segment tint over the whole cell: no gradient, no top line
-  const tint = col ? `<div data-seg="${c.segment}" data-subtle="${subtle ? 1 : 0}" class="absolute inset-0 rounded-[inherit] pointer-events-none" style="background:${col}${subtle ? "12" : "2e"}"></div>` : "";
+  const tint = col && !(light && !subtle) ? `<div data-seg="${c.segment}" data-subtle="${subtle ? 1 : 0}" class="absolute inset-0 rounded-[inherit] pointer-events-none" style="background:${col}${subtle ? (light ? "14" : "12") : "2e"}"></div>` : "";
   return tint + (c.accessCard ? accessNote(c, false) : "");
 }
 // Small "ACCESS" note for comms that come with an access card (inline = inside list row text)
@@ -337,11 +343,11 @@ function accessNote(c, inline) {
   return `<div data-access title="Comes with an access card" class="absolute top-1.5 right-1.5 z-10 w-1.5 h-1.5 rounded-full bg-yellow-400/70"></div>`;
 }
 function segText(c, subtle) {
-  const col = commsSegmentColors[c.segment];
+  const col = segCol(c);
   return `color:${col ? col + (subtle ? "99" : "") : "#737373"}`;
 }
 function segBorder(c, subtle) {
-  const col = commsSegmentColors[c.segment];
+  const col = segCol(c);
   return col ? `border-left:3px solid ${col}${subtle ? "66" : ""}` : "";
 }
 const commsGroupLabels = { "Base-B": "HollyLand · Base-B", "Base-C": "HollyLand · Base-C", "Synco": "Synco" };

@@ -327,3 +327,20 @@ button:active:not(:disabled) {
     transition: height 0.2s ease, opacity 0.15s ease;
     overflow: hidden;
 }
+/* =============================
+   Light theme polish (monitor page)
+   ============================= */
+.light-theme body { background-color: #f4f4f2; }
+.light-theme .bg-neutral-900 { background-color: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+.light-theme .border-neutral-800 { border-color: #e5e5e3; }
+.light-theme thead { background-color: #f8f8f6; }
+.light-theme input, .light-theme select, .light-theme textarea { background-color: #ffffff; }
+.light-theme .bg-green-500\/15 { background-color: #dcfce7; }
+.light-theme .border-green-500\/70 { border-color: #16a34a; }
+.light-theme .bg-amber-500\/10 { background-color: #fffbeb; }
+.light-theme .border-amber-500\/60 { border-color: #d97706; }
+.light-theme .bg-green-500\/15.border-2 { box-shadow: 0 0 0 2px rgba(22,163,74,0.15); }
+.light-theme #pending-table-body tr { background-color: #fffbeb; }
+.light-theme #pending-table-body tr:hover { background-color: #fef3c7; }
+.light-theme .bg-yellow-400, .light-theme .bg-yellow-400\/70 { box-shadow: 0 0 0 1px #a16207; }
+.light-theme #access-nocomms-strip { background-color: #fffbeb; }
