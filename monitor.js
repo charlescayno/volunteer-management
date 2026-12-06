@@ -348,7 +348,7 @@ function groupedCommsHtml(cellFn, batchMap, queueMap, gridClass, batch) {
   return Object.keys(commsGroupLabels).map((g) => {
     // wrapper keeps the grid layout (display: contents) and makes every cell clickable to assign a volunteer
     const cells = allComms.filter((c) => c.group === g).map((c) => `<div data-assign-code="${c.code}" data-batch="${batch || ""}" title="Click to assign a volunteer" class="contents cursor-pointer">${cellFn(c, batchMap, queueMap)}</div>`).join("");
-    return `<div class="text-[9px] font-bold uppercase tracking-widest text-neutral-500 mb-1 mt-1">${commsGroupLabels[g]}</div><div class="${gridClass} mb-2">${cells}</div>`;
+    return `<div class="text-[11px] font-bold uppercase tracking-widest text-neutral-500 mb-1 mt-1">${commsGroupLabels[g]}</div><div class="${gridClass} mb-2">${cells}</div>`;
   }).join("");
 }
 
@@ -1280,7 +1280,7 @@ function renderCommsView(map) {
 
   function filterPill(label, currentFilter, batchKey, value, colorActive, colorInactive) {
     const isActive = currentFilter === value;
-    return `<button class="comms-batch-filter text-[9px] px-1.5 py-0.5 rounded-full font-semibold transition ${isActive ? colorActive : colorInactive}" data-batch="${batchKey}" data-value="${value}">${label}</button>`;
+    return `<button class="comms-batch-filter text-[11px] px-1.5 py-0.5 rounded-full font-semibold transition ${isActive ? colorActive : colorInactive}" data-batch="${batchKey}" data-value="${value}">${label}</button>`;
   }
 
   function batchHeader(label, count, colorClass, batchKey, filterOpts) {
@@ -1289,9 +1289,9 @@ function renderCommsView(map) {
     return `<div data-batch-header="${batchKey}" class="flex items-center gap-2 px-4 pt-3 pb-1.5 flex-wrap">
       <button type="button" class="comms-batch-toggle flex items-center gap-1 cursor-pointer" data-batch="${batchKey}" aria-expanded="${!collapsed}" title="${collapsed ? "Expand" : "Collapse"}">
         <span class="material-icons-round text-neutral-500" style="font-size:16px">${collapsed ? "chevron_right" : "expand_more"}</span>
-        <span class="text-[10px] font-bold uppercase tracking-widest ${colorClass}">${label}</span>
+        <span class="text-xs font-bold uppercase tracking-widest ${colorClass}">${label}</span>
       </button>
-      <span class="text-[10px] text-neutral-600 font-mono">${count}/${allComms.length} in use</span>
+      <span class="text-xs text-neutral-600 font-mono">${count}/${allComms.length} in use</span>
       <div class="flex items-center gap-1 ml-auto">${pills}</div>
     </div>`;
   }
@@ -1319,38 +1319,38 @@ function renderCommsView(map) {
         const displayName = volunteerNicknameMap[active.volunteerId] || (active.name || "").split(" ")[0];
         const pPos = active._queuePos || 2;
         const pTotal = active._queueTotal || 2;
-        return `<div class="relative rounded-lg border-2 border-amber-500/60 bg-amber-500/10 p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[92px] group">${segStripe(c)}          <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
-          <span class="text-[9px] font-semibold text-center leading-tight truncate w-full" style="${segText(c)}">${c.assignment}</span>
-          <span class="text-xs font-bold text-amber-300 text-center leading-tight truncate w-full">${displayName}</span>
-          <span class="text-[8px] font-bold text-amber-500 font-mono bg-amber-500/10 px-1.5 py-0.5 rounded-full">#${pPos} of ${pTotal}</span>
+        return `<div class="relative rounded-lg border-2 border-amber-500/60 bg-amber-500/10 p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[108px] group">${segStripe(c)}          <span class="font-mono font-black text-amber-400 text-xl leading-none">${c.code}</span>
+          <span class="text-[11px] font-semibold text-center leading-tight truncate w-full" style="${segText(c)}">${c.assignment}</span>
+          <span class="text-sm font-bold text-amber-300 text-center leading-tight truncate w-full">${displayName}</span>
+          <span class="text-[10px] font-bold text-amber-500 font-mono bg-amber-500/10 px-1.5 py-0.5 rounded-full">#${pPos} of ${pTotal}</span>
         </div>`;
       }
       const since = active.timeIn ? calcDuration({ timeIn: active.timeIn }) : "—";
       const displayName = volunteerNicknameMap[active.volunteerId] || (active.name || "").split(" ")[0];
       const queuedName = queued ? (volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0]) : null;
       const qTotal = active._queueTotal || 1;
-      const posBadge = qTotal > 1 ? `<span class="text-[8px] font-bold text-green-500 font-mono bg-green-500/10 px-1.5 py-0.5 rounded-full">#1 of ${qTotal}</span>` : "";
-      return `<div class="relative rounded-lg border-2 border-green-500/70 bg-green-500/15 shadow-[0_0_10px_rgba(34,197,94,0.18)] p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[92px] group">${segStripe(c)}${signOutBtn(active, c, 14)}        <span class="font-mono font-black text-green-400 text-base leading-none">${c.code}</span>
-        <span class="text-[9px] font-semibold text-center leading-tight truncate w-full" style="${segText(c)}">${c.assignment}</span>
-        <span class="text-xs font-bold text-white text-center leading-tight truncate w-full">${displayName}</span>
-        <span class="text-[9px] text-green-400 font-mono">${since}</span>
+      const posBadge = qTotal > 1 ? `<span class="text-[10px] font-bold text-green-500 font-mono bg-green-500/10 px-1.5 py-0.5 rounded-full">#1 of ${qTotal}</span>` : "";
+      return `<div class="relative rounded-lg border-2 border-green-500/70 bg-green-500/15 shadow-[0_0_10px_rgba(34,197,94,0.18)] p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[108px] group">${segStripe(c)}${signOutBtn(active, c, 14)}        <span class="font-mono font-black text-green-400 text-xl leading-none">${c.code}</span>
+        <span class="text-[11px] font-semibold text-center leading-tight truncate w-full" style="${segText(c)}">${c.assignment}</span>
+        <span class="text-sm font-bold text-white text-center leading-tight truncate w-full">${displayName}</span>
+        <span class="text-[11px] text-green-400 font-mono">${since}</span>
         ${posBadge}
-        ${queuedName ? `<span class="text-[8px] text-amber-400 font-semibold flex items-center gap-0.5"><span class="material-icons-round" style="font-size:8px">hourglass_top</span>${queuedName}</span>` : ""}
+        ${queuedName ? `<span class="text-[10px] text-amber-400 font-semibold flex items-center gap-0.5"><span class="material-icons-round" style="font-size:10px">hourglass_top</span>${queuedName}</span>` : ""}
       </div>`;
     }
     if (queued) {
       const displayName = volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0];
-      return `<div class="relative rounded-lg border-2 border-amber-500/60 bg-amber-500/10 p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[92px] group">${segStripe(c)}        <span class="font-mono font-black text-amber-400 text-base leading-none">${c.code}</span>
-        <span class="text-[9px] font-semibold text-center leading-tight truncate w-full" style="${segText(c)}">${c.assignment}</span>
+      return `<div class="relative rounded-lg border-2 border-amber-500/60 bg-amber-500/10 p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[108px] group">${segStripe(c)}        <span class="font-mono font-black text-amber-400 text-xl leading-none">${c.code}</span>
+        <span class="text-[11px] font-semibold text-center leading-tight truncate w-full" style="${segText(c)}">${c.assignment}</span>
         <span class="material-icons-round text-amber-500" style="font-size:11px">hourglass_top</span>
-        <span class="text-xs font-bold text-amber-300 text-center leading-tight truncate w-full">${displayName}</span>
-        <span class="text-[9px] text-amber-700 font-mono">queued</span>
+        <span class="text-sm font-bold text-amber-300 text-center leading-tight truncate w-full">${displayName}</span>
+        <span class="text-[11px] text-amber-700 font-mono">queued</span>
       </div>`;
     }
     const otherBatch = map[c.code];
-    return `<div class="relative rounded-lg border-2 border-neutral-800 bg-neutral-900/50 p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[92px] hover:bg-neutral-800 group transition">${segStripe(c, true)}      <span class="font-mono font-bold text-neutral-400 text-base leading-none">${c.code}</span>
-      <span class="text-[9px] font-semibold text-center leading-tight truncate w-full" style="${segText(c, true)}">${c.assignment}</span>
-      <span class="text-[9px] text-neutral-500">${otherBatch ? "Other batch" : "Available"}</span>
+    return `<div class="relative rounded-lg border-2 border-neutral-800 bg-neutral-900/50 p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[108px] hover:bg-neutral-800 group transition">${segStripe(c, true)}      <span class="font-mono font-bold text-neutral-400 text-xl leading-none">${c.code}</span>
+      <span class="text-[11px] font-semibold text-center leading-tight truncate w-full" style="${segText(c, true)}">${c.assignment}</span>
+      <span class="text-[11px] text-neutral-500">${otherBatch ? "Other batch" : "Available"}</span>
     </div>`;
   }
 
@@ -1362,43 +1362,43 @@ function renderCommsView(map) {
         const pPos = active._queuePos || 2;
         const pTotal = active._queueTotal || 2;
         return `<tr data-assign-code="${c.code}" title="Click to assign a volunteer" style="cursor:pointer" class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50 opacity-75">
-          <td class="px-4 py-2" style="${segBorder(c)}"><span class="material-icons-round text-amber-500" style="font-size:9px">pending</span></td>
-          <td class="px-4 py-2"><span class="font-mono font-bold text-amber-400 text-xs">${c.code}</span><span class="text-[9px] font-bold text-amber-500 font-mono bg-amber-500/10 px-1.5 py-0.5 rounded-full ml-1">#${pPos} of ${pTotal}</span></td>
-          <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
-          <td class="px-4 py-2 text-xs"><span class="font-semibold text-amber-300">${active.name || "—"}</span><br/><span class="text-neutral-500">${active.role || ""}</span></td>
-          <td class="px-4 py-2 text-amber-700 text-xs font-mono">pending</td>
+          <td class="px-4 py-2" style="${segBorder(c)}"><span class="material-icons-round text-amber-500" style="font-size:11px">pending</span></td>
+          <td class="px-4 py-2"><span class="font-mono font-bold text-amber-400 text-sm">${c.code}</span><span class="text-[11px] font-bold text-amber-500 font-mono bg-amber-500/10 px-1.5 py-0.5 rounded-full ml-1">#${pPos} of ${pTotal}</span></td>
+          <td class="px-4 py-2 text-sm font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
+          <td class="px-4 py-2 text-sm"><span class="font-semibold text-amber-300">${active.name || "—"}</span><br/><span class="text-neutral-500">${active.role || ""}</span></td>
+          <td class="px-4 py-2 text-amber-700 text-sm font-mono">pending</td>
           <td class="px-4 py-2"></td>
         </tr>`;
       }
       const since = active.timeIn ? calcDuration({ timeIn: active.timeIn }) : "—";
       const queuedName = queued ? (volunteerNicknameMap[queued.volunteerId] || (queued.name || "").split(" ")[0]) : null;
       const qTotal = active._queueTotal || 1;
-      const posBadge = qTotal > 1 ? `<span class="text-[9px] font-bold text-green-500 font-mono bg-green-500/10 px-1.5 py-0.5 rounded-full ml-1">#1 of ${qTotal}</span>` : "";
+      const posBadge = qTotal > 1 ? `<span class="text-[11px] font-bold text-green-500 font-mono bg-green-500/10 px-1.5 py-0.5 rounded-full ml-1">#1 of ${qTotal}</span>` : "";
       return `<tr data-assign-code="${c.code}" title="Click to assign a volunteer" style="cursor:pointer" class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50">
         <td class="px-4 py-2" style="${segBorder(c)}"><span class="inline-block w-2 h-2 rounded-full bg-green-400 animate-pulse"></span></td>
-        <td class="px-4 py-2"><button class="comms-history-btn font-mono font-bold text-white bg-neutral-800 hover:bg-neutral-700 px-2 py-0.5 rounded text-xs transition cursor-pointer" data-comms="${c.code}">${c.code}</button>${posBadge}</td>
-        <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
-        <td class="px-4 py-2 text-xs"><span class="font-semibold text-white">${active.name || "—"}</span><br/><span class="text-neutral-500">${active.role || ""}</span>${queuedName ? `<br/><span class="text-[9px] text-amber-400 flex items-center gap-0.5 mt-0.5"><span class="material-icons-round" style="font-size:9px">hourglass_top</span>queued: ${queuedName}</span>` : ""}</td>
-        <td class="px-4 py-2 font-mono text-green-400 text-xs">${since}</td>
-        <td class="px-4 py-2"><button class="force-timeout-btn text-neutral-600 hover:text-red-400 transition text-xs flex items-center gap-1" data-key="${active.key}" data-comms="${c.code}" data-name="${active.name || ""}" data-time="${active.timeIn || ""}"><span class="material-icons-round text-sm">logout</span></button></td>
+        <td class="px-4 py-2"><button class="comms-history-btn font-mono font-bold text-white bg-neutral-800 hover:bg-neutral-700 px-2 py-0.5 rounded text-sm transition cursor-pointer" data-comms="${c.code}">${c.code}</button>${posBadge}</td>
+        <td class="px-4 py-2 text-sm font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
+        <td class="px-4 py-2 text-sm"><span class="font-semibold text-white">${active.name || "—"}</span><br/><span class="text-neutral-500">${active.role || ""}</span>${queuedName ? `<br/><span class="text-[11px] text-amber-400 flex items-center gap-0.5 mt-0.5"><span class="material-icons-round" style="font-size:11px">hourglass_top</span>queued: ${queuedName}</span>` : ""}</td>
+        <td class="px-4 py-2 font-mono text-green-400 text-sm">${since}</td>
+        <td class="px-4 py-2"><button class="force-timeout-btn text-neutral-600 hover:text-red-400 transition text-sm flex items-center gap-1" data-key="${active.key}" data-comms="${c.code}" data-name="${active.name || ""}" data-time="${active.timeIn || ""}"><span class="material-icons-round text-sm">logout</span></button></td>
       </tr>`;
     }
     if (queued) {
       return `<tr data-assign-code="${c.code}" title="Click to assign a volunteer" style="cursor:pointer" class="hover:bg-neutral-800 transition duration-150 border-b border-neutral-800/50 opacity-75">
-        <td class="px-4 py-2" style="${segBorder(c)}"><span class="material-icons-round text-amber-500" style="font-size:9px">hourglass_top</span></td>
-        <td class="px-4 py-2"><span class="font-mono font-bold text-amber-400 text-xs">${c.code}</span></td>
-        <td class="px-4 py-2 text-xs font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
-        <td class="px-4 py-2 text-xs"><span class="font-semibold text-amber-300">${queued.name || "—"}</span><br/><span class="text-neutral-500">${queued.role || ""}</span></td>
-        <td class="px-4 py-2 text-amber-700 text-xs font-mono">queued</td>
+        <td class="px-4 py-2" style="${segBorder(c)}"><span class="material-icons-round text-amber-500" style="font-size:11px">hourglass_top</span></td>
+        <td class="px-4 py-2"><span class="font-mono font-bold text-amber-400 text-sm">${c.code}</span></td>
+        <td class="px-4 py-2 text-sm font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
+        <td class="px-4 py-2 text-sm"><span class="font-semibold text-amber-300">${queued.name || "—"}</span><br/><span class="text-neutral-500">${queued.role || ""}</span></td>
+        <td class="px-4 py-2 text-amber-700 text-sm font-mono">queued</td>
         <td class="px-4 py-2"></td>
       </tr>`;
     }
     return `<tr data-assign-code="${c.code}" title="Click to assign a volunteer" style="cursor:pointer" class="border-b border-neutral-800/30 opacity-80 hover:bg-neutral-800/50 transition">
       <td class="px-4 py-2" style="${segBorder(c, true)}"><span class="inline-block w-2 h-2 rounded-full bg-neutral-600"></span></td>
-      <td class="px-4 py-2"><span class="font-mono font-bold text-neutral-400 text-xs">${c.code}</span></td>
-      <td class="px-4 py-2 text-xs font-semibold" style="${segText(c, true)}">${c.assignment}${accessNote(c, true)}</td>
-      <td class="px-4 py-2 text-xs text-neutral-500">Available</td>
-      <td class="px-4 py-2 text-neutral-500 text-xs">—</td>
+      <td class="px-4 py-2"><span class="font-mono font-bold text-neutral-400 text-sm">${c.code}</span></td>
+      <td class="px-4 py-2 text-sm font-semibold" style="${segText(c, true)}">${c.assignment}${accessNote(c, true)}</td>
+      <td class="px-4 py-2 text-sm text-neutral-500">Available</td>
+      <td class="px-4 py-2 text-neutral-500 text-sm">—</td>
       <td class="px-4 py-2"></td>
     </tr>`;
   }
