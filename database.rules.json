@@ -1,0 +1,44 @@
+{
+  "rules": {
+    ".read": "auth != null && auth.token.email === 'REPLACE_WITH_ADMIN_EMAIL'",
+    ".write": "auth != null && auth.token.email === 'REPLACE_WITH_ADMIN_EMAIL'",
+
+    "logs": {
+      "$date": {
+        ".read": true,
+        ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)",
+        "$key": {
+          ".write": "(!data.exists() && newData.child('status').val() === 'pending' && !newData.child('timeOut').exists() && !newData.child('accessId').exists() && !newData.child('accessReturned').exists() && !newData.child('numberedId').exists()) || (data.exists() && !newData.exists() && data.child('status').val() === 'pending') || (data.exists() && newData.exists() && !data.child('status').exists() && !data.child('timeOut').exists() && newData.child('status').val() === 'pending-out' && newData.child('name').val() === data.child('name').val() && newData.child('volunteerId').val() === data.child('volunteerId').val() && newData.child('timeIn').val() === data.child('timeIn').val() && newData.child('segment').val() === data.child('segment').val() && newData.child('role').val() === data.child('role').val() && newData.child('commsId').val() === data.child('commsId').val() && newData.child('numberedId').val() === data.child('numberedId').val() && newData.child('accessId').val() === data.child('accessId').val() && newData.child('accessReturned').val() === data.child('accessReturned').val() && !newData.child('timeOut').exists())",
+          ".validate": "newData.hasChildren(['volunteerId', 'name', 'timeIn'])",
+          "name": { ".validate": "newData.isString() && newData.val().length <= 100" },
+          "volunteerId": { ".validate": "newData.isString() && newData.val().length <= 100" },
+          "timeIn": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "segment": { ".validate": "newData.isString() && newData.val().length <= 100" },
+          "role": { ".validate": "newData.isString() && newData.val().length <= 150" },
+          "commsId": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "status": { ".validate": "newData.val() === 'pending' || newData.val() === 'pending-out'" }
+        }
+      }
+    },
+
+    "volunteers": {
+      ".read": true,
+      "$id": {
+        ".write": "newData.exists() && newData.child('status').val() === data.child('status').val() && newData.child('remarks').val() === data.child('remarks').val()",
+        ".validate": "newData.hasChild('name')",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+        "nickname": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "team": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "contact": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "type": { ".validate": "newData.val() === 'volunteer' || newData.val() === 'guest'" },
+        "registeredAt": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "status": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "remarks": { ".validate": "newData.isString() && newData.val().length <= 500" }
+      }
+    },
+
+    "comms": {
+      ".read": true
+    }
+  }
+}
