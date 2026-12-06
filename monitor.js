@@ -442,6 +442,12 @@ function accessIdCell(log, boldClass) {
   return `<span class="${boldClass}">${log.accessId}</span>`;
 }
 
+// Full-time staff stay on their comms all day: they show in both AM and PM batches until they time out
+function isFullTimeStaff(log) {
+  const v = allVolunteers.find((x) => x.id === log.volunteerId);
+  return !!(v && (v.team || "").split(",").some((t) => t.trim().toLowerCase() === "full-time staff"));
+}
+
 function accessDot(log) {
   const id = (log.accessId || "").toString().trim();
   if (!id) return "";
@@ -1344,8 +1350,12 @@ function renderCommsView(map) {
   Object.values(byCode).forEach(group => {
     group.forEach(log => {
       const svcs = log.services || [];
-      if (matchesAM(svcs) && !amMap[log.commsId]) amMap[log.commsId] = log;
-      if (matchesPM(svcs) && !pmMap[log.commsId]) pmMap[log.commsId] = log;
+      const inAM = matchesAM(svcs), inPM = matchesPM(svcs);
+      const staff = !log._isPending && isFullTimeStaff(log);
+      if (inAM && !amMap[log.commsId]) amMap[log.commsId] = log;
+      else if (!inAM && staff && !amMap[log.commsId]) amMap[log.commsId] = { ...log, _carried: true };
+      if (inPM && !pmMap[log.commsId]) pmMap[log.commsId] = log;
+      else if (!inPM && staff && !pmMap[log.commsId]) pmMap[log.commsId] = { ...log, _carried: true };
     });
   });
 
@@ -1413,7 +1423,7 @@ function renderCommsView(map) {
       return `<div class="relative rounded-lg border-2 border-green-500/70 bg-green-500/15 shadow-[0_0_10px_rgba(34,197,94,0.18)] p-2 flex flex-col items-center justify-center gap-1 min-w-0 min-h-[124px] group">${segStripe(c)}${signOutBtn(active, c, 14)}        <span class="font-mono font-black text-green-400 text-2xl leading-none">${c.code}</span>
         <span class="text-[13px] font-semibold text-center leading-tight break-words w-full" style="${segText(c)}">${c.assignment}</span>
         <span class="text-base font-bold text-white text-center leading-tight break-words w-full">${displayName}</span>
-        <span class="text-[13px] text-green-400 font-mono">${since}</span>
+        <span class="text-[13px] text-green-400 font-mono">${since}${active._carried ? " · all day" : ""}</span>
         ${posBadge}
         ${queuedName ? `<span class="text-[11px] text-amber-400 font-semibold flex items-center gap-0.5"><span class="material-icons-round" style="font-size:12px">hourglass_top</span>${queuedName}</span>` : ""}
       </div>`;
@@ -1459,7 +1469,7 @@ function renderCommsView(map) {
         <td class="px-4 py-2"><button class="comms-history-btn font-mono font-bold text-white bg-neutral-800 hover:bg-neutral-700 px-2 py-0.5 rounded text-sm transition cursor-pointer" data-comms="${c.code}">${c.code}</button>${posBadge}</td>
         <td class="px-4 py-2 text-sm font-semibold" style="${segText(c)}">${c.assignment}${accessNote(c, true)}</td>
         <td class="px-4 py-2 text-sm"><span class="font-semibold text-white">${active.name || "—"}</span><br/><span class="text-neutral-500">${active.role || ""}</span>${queuedName ? `<br/><span class="text-[11px] text-amber-400 flex items-center gap-0.5 mt-0.5"><span class="material-icons-round" style="font-size:11px">hourglass_top</span>queued: ${queuedName}</span>` : ""}</td>
-        <td class="px-4 py-2 font-mono text-green-400 text-sm">${since}</td>
+        <td class="px-4 py-2 font-mono text-green-400 text-sm">${since}${active._carried ? " · all day" : ""}</td>
         <td class="px-4 py-2"><button class="force-timeout-btn text-neutral-600 hover:text-red-400 transition text-sm flex items-center gap-1" data-key="${active.key}" data-comms="${c.code}" data-name="${active.name || ""}" data-time="${active.timeIn || ""}"><span class="material-icons-round text-sm">logout</span></button></td>
       </tr>`;
     }
@@ -2936,6 +2946,7 @@ db.ref("volunteers").on("value", (snapshot) => {
   });
   registeredCountEl.textContent = allVolunteers.length;
   renderVolunteers();
+  try { renderCommsView(activeCommsMap); } catch (e) { /* not ready yet */ }
 });
 
 // =============================
