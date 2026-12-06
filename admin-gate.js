@@ -1,24 +1,26 @@
-// Admin sign-in gate for monitor.html and previous-logs.html.
-// Enabled by ADMIN_GATE_ENABLED in firebase-config.js. Fails closed: the page stays covered until an admin is signed in.
+// Admin sign-in gate for monitor.html and previous-logs.html (Google sign-in).
+// Enabled by ADMIN_GATE_ENABLED in firebase-config.js; only emails listed in ADMIN_EMAILS are let in.
+// Fails closed: the page stays covered until an allowed admin is signed in.
 (function () {
   if (typeof ADMIN_GATE_ENABLED === "undefined" || !ADMIN_GATE_ENABLED) return;
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
   const auth = firebase.auth();
-  const adminEmail = (typeof ADMIN_EMAIL === "string" ? ADMIN_EMAIL : "").trim().toLowerCase();
-  const isAdmin = (u) => !!u && (!adminEmail || (u.email || "").toLowerCase() === adminEmail);
+  const allowed = (typeof ADMIN_EMAILS !== "undefined" ? ADMIN_EMAILS : []).map((e) => String(e).trim().toLowerCase()).filter(Boolean);
+  const isAdmin = (u) => !!u && !!u.email && allowed.includes(u.email.toLowerCase());
 
   const overlay = document.createElement("div");
   overlay.id = "admin-gate";
   overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:#0a0a0a;display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;padding:16px";
   overlay.innerHTML = `
-    <form id="admin-gate-form" style="width:100%;max-width:340px;background:#171717;border:1px solid #262626;border-radius:16px;padding:24px;color:#fafafa">
+    <div style="width:100%;max-width:340px;background:#171717;border:1px solid #262626;border-radius:16px;padding:24px;color:#fafafa">
       <div style="font-size:18px;font-weight:800">Admin sign-in</div>
-      <div style="font-size:12px;color:#a3a3a3;margin:4px 0 16px">Live Production · Administrator Mode</div>
-      <input id="admin-gate-email" type="email" autocomplete="username" placeholder="Email" required style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:10px 12px;border-radius:8px;border:1px solid #404040;background:#0a0a0a;color:#fafafa;font-size:14px" />
-      <input id="admin-gate-password" type="password" autocomplete="current-password" placeholder="Password" required style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:10px 12px;border-radius:8px;border:1px solid #404040;background:#0a0a0a;color:#fafafa;font-size:14px" />
-      <div id="admin-gate-error" style="min-height:18px;font-size:12px;color:#f87171;margin-bottom:8px"></div>
-      <button id="admin-gate-submit" type="submit" style="width:100%;padding:10px;border:0;border-radius:8px;background:#22c55e;color:#052e16;font-weight:700;font-size:14px;cursor:pointer">Sign in</button>
-    </form>`;
+      <div style="font-size:12px;color:#a3a3a3;margin:4px 0 20px">Live Production · Administrator Mode</div>
+      <button id="admin-gate-google" type="button" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;border:0;border-radius:8px;background:#ffffff;color:#1f1f1f;font-weight:600;font-size:14px;cursor:pointer">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+        Sign in with Google
+      </button>
+      <div id="admin-gate-error" style="min-height:18px;font-size:12px;color:#f87171;margin-top:12px"></div>
+    </div>`;
 
   const signOutBtn = document.createElement("button");
   signOutBtn.id = "admin-signout-btn";
@@ -29,20 +31,30 @@
   document.documentElement.appendChild(overlay);
   document.documentElement.appendChild(signOutBtn);
   const errEl = overlay.querySelector("#admin-gate-error");
-  let signedInViaForm = false;
+  let signedInViaPopup = false;
 
-  overlay.querySelector("#admin-gate-form").addEventListener("submit", (e) => {
-    e.preventDefault();
+  overlay.querySelector("#admin-gate-google").addEventListener("click", () => {
     errEl.textContent = "";
-    signedInViaForm = true;
-    auth.signInWithEmailAndPassword(overlay.querySelector("#admin-gate-email").value.trim(), overlay.querySelector("#admin-gate-password").value)
-      .catch(() => { signedInViaForm = false; errEl.textContent = "Wrong email or password."; });
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    signedInViaPopup = true;
+    auth.signInWithPopup(provider).catch((e) => {
+      signedInViaPopup = false;
+      const code = (e && e.code) || "";
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+        auth.signInWithRedirect(provider); // phones / strict browsers: full-page flow
+      } else if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
+        errEl.textContent = code === "auth/unauthorized-domain"
+          ? "This website address is not authorised in Firebase (Authentication > Settings > Authorized domains)."
+          : "Sign-in failed. Please try again.";
+      }
+    });
   });
 
   auth.onAuthStateChanged((user) => {
     if (user && !isAdmin(user)) {
-      signedInViaForm = false;
-      errEl.textContent = "This account is not an admin.";
+      signedInViaPopup = false;
+      errEl.textContent = `${user.email || "This account"} is not allowed. Use an authorised Google account.`;
       auth.signOut();
       return;
     }
@@ -50,7 +62,7 @@
       overlay.style.display = "none";
       signOutBtn.style.display = "block";
       // Database listeners started before sign-in were rejected; reload so they start with the auth token.
-      if (signedInViaForm) location.reload();
+      if (signedInViaPopup) location.reload();
     } else {
       overlay.style.display = "flex";
       signOutBtn.style.display = "none";
