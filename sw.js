@@ -1,4 +1,4 @@
-const CACHE_NAME = "vm-cache-v46";
+const CACHE_NAME = "vm-cache-v47";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ const STATIC_ASSETS = [
   "./monitor.js",
   "./previous-logs.html",
   "./previous-logs.js",
+  "./export-xlsx.js",
   "./manifest.json",
   "./favicon.svg",
   "./ccf-logo.png"
