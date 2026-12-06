@@ -220,7 +220,58 @@ function buildLogsWorkbook(ExcelJSLib, entries, todayDate, now = new Date()) {
   });
   printSetup(ws, "1:2");
 
-  // ---------- Sheet 3: Data (flat, filterable) ----------
+  // ---------- Sheet 3: Comms History (who used each comms code) ----------
+  const byComms = {};
+  rows.forEach((r) => {
+    if (!r.comms) return;
+    const c = (byComms[r.comms] = byComms[r.comms] || { people: {}, segment: "" });
+    if (!c.segment && r.segment) c.segment = r.segment;
+    const p = (c.people[r.who] = c.people[r.who] || { name: r.volunteer || r.who, count: 0, ms: 0, dates: new Set() });
+    p.count++; p.ms += r.completedMs; p.dates.add(r.date);
+  });
+  const commsCodes = Object.keys(byComms).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  if (commsCodes.length) {
+    const hcols = [
+      { header: "Volunteer", width: 28, align: "left" }, { header: "Times used", width: 12, align: "center" },
+      { header: "Total hours", width: 12, align: "center" }, { header: "First used", width: 14, align: "center" },
+      { header: "Last used", width: 14, align: "center" }, { header: "Dates", width: 46, align: "left" },
+    ];
+    const hs = wb.addWorksheet("Comms History", { views: [{ state: "frozen", ySplit: 2, showGridLines: false }] });
+    hs.columns = hcols.map((c) => ({ width: c.width }));
+    hs.mergeCells(1, 1, 1, hcols.length);
+    hs.getCell(1, 1).value = `Comms History (who used each comms code)   �   ${range}`;
+    hs.getCell(1, 1).font = font({ size: 14, bold: true });
+    hs.getRow(1).height = 26;
+    const hh = hs.getRow(2);
+    hcols.forEach((c, i) => { hh.getCell(i + 1).value = c.header; });
+    styleHeader(hh);
+    commsCodes.forEach((code) => {
+      const g = byComms[code];
+      const list = Object.values(g.people).map((p) => {
+        const ds2 = [...p.dates].sort();
+        return { ...p, first: ds2[0], last: ds2[ds2.length - 1], dlist: ds2.slice().reverse().map(xlsxFmtDate).join(", ") };
+      }).sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
+      const br = hs.addRow([]);
+      hs.mergeCells(br.number, 1, br.number, hcols.length);
+      const b = br.getCell(1);
+      b.value = `${code}${g.segment ? "   �   " + g.segment : ""}   �   ${xlsxPlural(list.length, "volunteer")}   �   ${xlsxPlural(list.reduce((s, p) => s + p.count, 0), "use")}`;
+      b.font = font({ bold: true, size: 11 }); b.fill = fill(C.banner);
+      b.alignment = { vertical: "middle", indent: 1 }; br.height = 22;
+      list.forEach((p, i) => {
+        const row = hs.addRow([p.name, p.count, Number((p.ms / 3600000).toFixed(1)), xlsxFmtDate(p.first), xlsxFmtDate(p.last), p.dlist]);
+        row.height = 18;
+        hcols.forEach((c, n) => {
+          const cell = row.getCell(n + 1);
+          cell.fill = fill(i % 2 === 0 ? C.white : C.band); cell.font = font(); cell.border = border;
+          cell.alignment = { vertical: "middle", horizontal: c.align, wrapText: true };
+        });
+        row.getCell(3).numFmt = "0.0";
+      });
+    });
+    printSetup(hs, "1:2");
+  }
+
+  // ---------- Sheet 4: Data (flat, filterable) ----------
   const dcols = [{ key: "date", header: "Date", align: "center", width: 12 }, ...cols];
   const ds = wb.addWorksheet("Data", { views: [{ state: "frozen", ySplit: 1, showGridLines: false }] });
   ds.columns = dcols.map((c) => ({ key: c.key, width: c.width }));
