@@ -2,7 +2,17 @@
 // Enabled by ADMIN_GATE_ENABLED in firebase-config.js; only emails listed in ADMIN_EMAILS are let in.
 // Fails closed: the page stays covered until an allowed admin is signed in.
 (function () {
-  if (typeof ADMIN_GATE_ENABLED === "undefined" || !ADMIN_GATE_ENABLED) return;
+  const gateOn = typeof ADMIN_GATE_ENABLED !== "undefined" && ADMIN_GATE_ENABLED;
+  // Admin pages load their main script through this so, when the gate is on, it only starts AFTER sign-in:
+  // database listeners then always begin with a valid auth token.
+  let startPage = null, started = false;
+  const runPage = () => { if (started || !startPage) return; started = true; startPage(); };
+  window.loadAdminPage = function (src) {
+    startPage = () => { const sc = document.createElement("script"); sc.src = src; sc.async = false; document.body.appendChild(sc); };
+    if (!gateOn) runPage();
+    else if (window.__adminReady) runPage();
+  };
+  if (!gateOn) return;
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
   const auth = firebase.auth();
   const allowed = (typeof ADMIN_EMAILS !== "undefined" ? ADMIN_EMAILS : []).map((e) => String(e).trim().toLowerCase()).filter(Boolean);
@@ -31,15 +41,13 @@
   document.documentElement.appendChild(overlay);
   document.documentElement.appendChild(signOutBtn);
   const errEl = overlay.querySelector("#admin-gate-error");
-  let signedInViaPopup = false;
+  window.__adminReady = false;
 
   overlay.querySelector("#admin-gate-google").addEventListener("click", () => {
     errEl.textContent = "";
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
-    signedInViaPopup = true;
     auth.signInWithPopup(provider).catch((e) => {
-      signedInViaPopup = false;
       const code = (e && e.code) || "";
       if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
         auth.signInWithRedirect(provider); // phones / strict browsers: full-page flow
@@ -53,17 +61,24 @@
 
   auth.onAuthStateChanged((user) => {
     if (user && !isAdmin(user)) {
-      signedInViaPopup = false;
       errEl.textContent = `${user.email || "This account"} is not allowed. Use an authorised Google account.`;
       auth.signOut();
       return;
     }
     if (user) {
-      overlay.style.display = "none";
-      signOutBtn.style.display = "block";
-      // Database listeners started before sign-in were rejected; reload so they start with the auth token.
-      if (signedInViaPopup) location.reload();
+      // Make sure the database really accepts this account before starting the page.
+      user.getIdToken().then(() => firebase.database().ref("auditLogs").limitToFirst(1).once("value")).then(() => {
+        overlay.style.display = "none";
+        signOutBtn.style.display = "block";
+        window.__adminReady = true;
+        runPage();
+      }).catch((e) => {
+        overlay.style.display = "flex";
+        signOutBtn.style.display = "block";
+        errEl.textContent = `Signed in as ${user.email}, but the database rejected this account (${(e && e.code) || (e && e.message) || "error"}). Check database.rules.json is published with this email.`;
+      });
     } else {
+      window.__adminReady = false;
       overlay.style.display = "flex";
       signOutBtn.style.display = "none";
     }
