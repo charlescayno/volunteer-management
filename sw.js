@@ -1,4 +1,4 @@
-const CACHE_NAME = "vm-cache-v51";
+const CACHE_NAME = "vm-cache-v52";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
