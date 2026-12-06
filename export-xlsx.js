@@ -62,6 +62,8 @@ function buildLogsWorkbook(ExcelJSLib, entries, todayDate, now = new Date()) {
       queue: qi && qi.total > 1 ? qi.pos : "",
       status, stale,
       segId: e.numberedId || "", accessId: e.accessId || "",
+      card: e.accessId ? (e.accessReturned ? "Returned" : "Not returned") : "",
+      cardMissing: !!(e.accessId && !e.accessReturned && e.timeOut),
       timeIn: xlsxFmtTime(e.timeIn), timeOut: xlsxFmtTime(e.timeOut),
       duration: stale ? "—" : xlsxFmtDuration(ms),
       completedMs: e.timeOut && ms >= 0 ? ms : 0,
@@ -71,6 +73,7 @@ function buildLogsWorkbook(ExcelJSLib, entries, todayDate, now = new Date()) {
   const dates = [...new Set(rows.map((r) => r.date))];
   const hasQueue = rows.some((r) => r.queue !== "");
   const hasAccess = rows.some((r) => r.accessId !== "");
+  const cardsOut = rows.filter((r) => r.card === "Not returned").length;
 
   const cols = [
     { key: "volunteer", header: "Volunteer", min: 16, max: 28, align: "left" },
@@ -81,7 +84,7 @@ function buildLogsWorkbook(ExcelJSLib, entries, todayDate, now = new Date()) {
     ...(hasQueue ? [{ key: "queue", header: "Queue #", min: 8, max: 9, align: "center" }] : []),
     { key: "status", header: "Status", min: 12, max: 22, align: "center" },
     { key: "segId", header: "Seg ID", min: 8, max: 9, align: "center" },
-    ...(hasAccess ? [{ key: "accessId", header: "Access ID", min: 10, max: 14, align: "center" }] : []),
+    ...(hasAccess ? [{ key: "accessId", header: "Access ID", min: 10, max: 14, align: "center" }, { key: "card", header: "Card", min: 12, max: 14, align: "center" }] : []),
     { key: "timeIn", header: "Time In", min: 10, max: 11, align: "center" },
     { key: "timeOut", header: "Time Out", min: 10, max: 11, align: "center" },
     { key: "duration", header: "Duration", min: 10, max: 11, align: "center" },
@@ -129,6 +132,8 @@ function buildLogsWorkbook(ExcelJSLib, entries, todayDate, now = new Date()) {
       cell.border = border;
       cell.alignment = { vertical: "middle", horizontal: c.align === "center" ? "center" : "left", wrapText: true };
       if (c.key === "status") styleStatus(cell, r);
+      if (c.key === "card" && r.card === "Returned") cell.font = font({ color: { argb: C.activeText } });
+      if (c.key === "card" && r.cardMissing) { cell.fill = fill(C.warnFill); cell.font = font({ bold: true, color: { argb: C.warnText } }); }
       if (c.key === "queue" && r.queue > 1) cell.font = font({ bold: true, color: { argb: C.queueText } });
       if (c.key === "duration" && r.stale) cell.font = font({ color: { argb: C.muted } });
       if (["timeIn", "timeOut", "duration", "comms"].includes(c.key)) cell.font = { ...cell.font, name: "Consolas" };
@@ -149,12 +154,12 @@ function buildLogsWorkbook(ExcelJSLib, entries, todayDate, now = new Date()) {
   const people = new Set(rows.map((r) => r.who));
   const completedMs = rows.reduce((s, r) => s + r.completedMs, 0);
   const noOut = rows.filter((r) => r.stale).length;
-  const kpis = [["Sessions", rows.length], ["Volunteers", people.size], ["Completed hours", (completedMs / 3600000).toFixed(1)], ["No time-out", noOut]];
+  const kpis = [["Sessions", rows.length], ["Volunteers", people.size], ["Completed hours", (completedMs / 3600000).toFixed(1)], ["No time-out", noOut], ...(hasAccess ? [["Cards outstanding", cardsOut]] : [])];
   kpis.forEach(([label, value], i) => {
     const l = sum.getCell(4, i + 1), v = sum.getCell(5, i + 1);
     l.value = label; l.font = font({ size: 9, color: { argb: C.muted } }); l.fill = fill(C.band);
     v.value = typeof value === "string" ? Number(value) : value;
-    v.font = font({ size: 20, bold: true, color: { argb: i === 3 && noOut ? C.warnText : C.ink } });
+    v.font = font({ size: 20, bold: true, color: { argb: (i === 3 && noOut) || (i === 4 && cardsOut) ? C.warnText : C.ink } });
     v.fill = fill(C.band); v.numFmt = i === 2 ? "0.0" : "0";
     l.alignment = v.alignment = { horizontal: "left", vertical: "middle", indent: 1 };
   });

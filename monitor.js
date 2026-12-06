@@ -114,6 +114,10 @@ if (monitorSoundToggleBtn) {
 let todayAuditLogs = {};
 let currentAuditFilter = "all";
 
+function getPHDate() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+}
+
 function logAuditEvent(action, details, type = "admin", user = "Admin") {
   const date = getPHDate();
   const event = {
@@ -419,6 +423,60 @@ function commsButton(commsId) {
 // =============================
 // Render
 // =============================
+// Yellow dot = volunteer holds an Access ID card (hollow grey once returned)
+function accessDot(log) {
+  const id = (log.accessId || "").toString().trim();
+  if (!id) return "";
+  return log.accessReturned
+    ? `<span class="access-dot inline-block w-2.5 h-2.5 rounded-full border border-neutral-500 ml-1.5 flex-shrink-0" title="Access ID ${id} returned"></span>`
+    : `<span class="access-dot inline-block w-2.5 h-2.5 rounded-full bg-yellow-400 ml-1.5 flex-shrink-0" title="Access ID ${id}"></span>`;
+}
+
+// Active volunteers holding an Access ID but with no comms set
+function renderAccessStrip() {
+  const el = document.getElementById("access-nocomms-strip");
+  if (!el) return;
+  const list = Object.entries(allLogs).map(([key, l]) => ({ key, ...l }))
+    .filter((l) => !l.timeOut && l.status !== "pending" && l.status !== "pending-out" && (l.accessId || "").toString().trim() && (!l.commsId || l.commsId === "NONE"));
+  el.classList.toggle("hidden", !list.length);
+  if (!list.length) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="flex items-center gap-2 mb-2"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span><span class="text-xs font-bold text-yellow-400 uppercase tracking-widest">Access ID, no comms</span><span class="text-xs text-neutral-500 font-mono">(${list.length})</span></div><div class="flex flex-wrap gap-2">${list.map((l) => `<div class="access-strip-item flex items-center gap-2 bg-yellow-400/10 border border-yellow-400/40 rounded-lg px-3 py-1.5"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400 flex-shrink-0"></span><span class="text-sm font-bold text-white">${l.name || "—"}</span><span class="text-xs text-neutral-400">${l.segment || ""}${l.role ? " · " + l.role : ""}</span><span class="text-xs font-mono font-bold text-yellow-300">${l.accessId}</span></div>`).join("")}</div>`;
+}
+
+// End-of-day access card return checker
+function renderAccessCards() {
+  const body = document.getElementById("access-cards-body");
+  if (!body) return;
+  const cards = Object.entries(allLogs).map(([key, l]) => ({ key, ...l })).filter((l) => (l.accessId || "").toString().trim());
+  const returned = cards.filter((l) => l.accessReturned).length;
+  const outstanding = cards.length - returned;
+  const timedOutMissing = cards.filter((l) => l.timeOut && !l.accessReturned).length;
+  const rank = (l) => (l.accessReturned ? 2 : l.timeOut ? 0 : 1);
+  cards.sort((a, b) => rank(a) - rank(b) || (a.timeIn || "").localeCompare(b.timeIn || ""));
+  document.getElementById("access-cards-count").textContent = cards.length ? `(${returned}/${cards.length} returned)` : "";
+  const sum = document.getElementById("access-cards-summary");
+  if (!cards.length) sum.innerHTML = "";
+  else if (!outstanding) sum.innerHTML = `<span class="access-all-returned inline-flex items-center gap-1 px-3 py-1 rounded-full bg-green-500/15 text-green-400 text-xs font-semibold"><span class="material-icons-round text-sm">check_circle</span>All ${cards.length} access cards returned</span>`;
+  else sum.innerHTML = `<span class="access-outstanding inline-flex items-center gap-1 px-3 py-1 rounded-full ${timedOutMissing ? "bg-red-500/15 text-red-400" : "bg-yellow-400/15 text-yellow-300"} text-xs font-semibold"><span class="material-icons-round text-sm">warning</span>${outstanding} outstanding of ${cards.length}${timedOutMissing ? " · " + timedOutMissing + " timed out, not returned" : ""}</span>`;
+  document.getElementById("no-access-cards-message").classList.toggle("hidden", cards.length > 0);
+  body.innerHTML = cards.map((l) => {
+    const status = l.accessReturned ? '<span class="text-green-400">Returned</span>' : l.timeOut ? '<span class="text-red-400 font-bold">Timed out - not returned</span>' : '<span class="text-yellow-300">Holding</span>';
+    const btn = l.accessReturned
+      ? `<button class="access-return-btn text-neutral-500 hover:text-white text-xs" data-key="${l.key}" data-name="${l.name || ""}" data-id="${l.accessId}" data-undo="1">Undo</button>`
+      : `<button class="access-return-btn bg-green-600 hover:bg-green-500 text-white text-xs font-semibold px-3 py-1 rounded-md" data-key="${l.key}" data-name="${l.name || ""}" data-id="${l.accessId}">Returned</button>`;
+    return `<tr class="access-card-row ${l.timeOut && !l.accessReturned ? "bg-red-500/5" : ""}"><td class="px-4 py-2 text-sm font-mono font-bold text-white">${l.accessId}</td><td class="px-4 py-2 text-sm text-white">${l.name || "—"}</td><td class="px-4 py-2 text-xs text-neutral-500">${l.segment || "—"}</td><td class="px-4 py-2 text-xs">${status}</td><td class="px-4 py-2 text-right">${btn}</td></tr>`;
+  }).join("");
+  body.onclick = async (e) => {
+    const b = e.target.closest(".access-return-btn");
+    if (!b) return;
+    const { key, name, id, undo } = b.dataset;
+    const value = undo ? null : new Date().toISOString();
+    await db.ref(`logs/${todayDate}/${key}`).update({ accessReturned: value });
+    logAuditEvent("ACCESS_CARD", `${undo ? "Undid return of" : "Marked returned:"} access card ${id} (${name})`, "admin");
+    showToast(undo ? `Card ${id} marked not returned` : `Card ${id} returned`, "badge", undo ? "text-yellow-400" : "text-green-400");
+  };
+}
+
 function renderTable() {
   const searchTerm = (searchInput.value || "").toLowerCase().trim();
 
@@ -915,7 +973,7 @@ function renderTable() {
   if (activeSearch) {
     const q = activeSearch.toLowerCase();
     displayedActiveEntries = displayedActiveEntries.filter(l =>
-      `${l.name} ${l.segment} ${l.role} ${l.commsId} ${l.numberedId}`.toLowerCase().includes(q)
+      `${l.name} ${l.segment} ${l.role} ${l.commsId} ${l.numberedId} ${l.accessId || ""}`.toLowerCase().includes(q)
     );
   }
   if (activeSegFilter !== "all") {
@@ -983,7 +1041,7 @@ function renderTable() {
     row.className = "hover:bg-neutral-800 transition duration-150";
 
     row.appendChild(
-      td(`<div class="flex items-center"><span class="inline-block w-2 h-2 rounded-full bg-green-400 mr-2 animate-pulse"></span><span class="font-semibold text-white">${log.name || "—"}</span></div>`)
+      td(`<div class="flex items-center"><span class="inline-block w-2 h-2 rounded-full bg-green-400 mr-2 animate-pulse"></span><span class="font-semibold text-white">${log.name || "—"}</span>${accessDot(log)}</div>`)
     );
     row.appendChild(
       td(`<span class="text-neutral-500 text-xs">${log.segment || "—"}</span><br/><span class="text-white font-medium">${log.role || "—"}</span>${servicesBadge(log.services)}`)
@@ -1046,7 +1104,7 @@ function renderTable() {
   if (compSearch) {
     const q = compSearch.toLowerCase();
     displayedCompletedEntries = displayedCompletedEntries.filter(l =>
-      `${l.name} ${l.segment} ${l.role} ${l.commsId} ${l.numberedId}`.toLowerCase().includes(q)
+      `${l.name} ${l.segment} ${l.role} ${l.commsId} ${l.numberedId} ${l.accessId || ""}`.toLowerCase().includes(q)
     );
   }
 
@@ -1080,7 +1138,7 @@ function renderTable() {
     row.className = "hover:bg-neutral-800 transition duration-150 opacity-60";
 
     row.appendChild(
-      td(`<div class="flex items-center"><span class="inline-block w-2 h-2 rounded-full bg-neutral-600 mr-2"></span><span class="font-medium text-neutral-400">${log.name || "—"}</span></div>`)
+      td(`<div class="flex items-center"><span class="inline-block w-2 h-2 rounded-full bg-neutral-600 mr-2"></span><span class="font-medium text-neutral-400">${log.name || "—"}</span>${accessDot(log)}</div>`)
     );
     row.appendChild(
       td(`<span class="text-neutral-600 text-xs">${log.segment || "—"}</span><br/><span class="text-neutral-400">${log.role || "—"}</span>${servicesBadge(log.services)}`)
@@ -1154,6 +1212,9 @@ function renderTable() {
       showToast("Log entry deleted", "delete", "text-red-400");
     });
   });
+
+  renderAccessStrip();
+  renderAccessCards();
 }
 
 // =============================

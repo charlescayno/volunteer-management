@@ -232,6 +232,8 @@
         </div>
       </div>
 
+      <div id="access-nocomms-strip" class="hidden mb-6 bg-neutral-900 border border-yellow-400/30 rounded-xl p-3"></div>
+
       <!-- Active Table -->
       <div class="mb-6">
         <div class="flex items-center justify-between gap-2 mb-2">
@@ -317,6 +319,33 @@
           <div id="no-completed-message" class="text-center py-8 text-neutral-600 hidden">
             <p class="text-sm">No completed logs yet.</p>
           </div>
+        </div>
+      </div>
+
+      <!-- Access Cards (end-of-day return checker) -->
+      <div id="access-cards-section" class="mb-6">
+        <div class="flex items-center gap-2 mb-3 flex-wrap">
+          <span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span>
+          <h2 class="text-sm font-bold text-white uppercase tracking-widest">Access Cards</h2>
+          <span id="access-cards-count" class="text-xs text-neutral-500 font-mono"></span>
+          <div id="access-cards-summary" class="ml-auto"></div>
+        </div>
+        <div class="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="min-w-full">
+              <thead>
+                <tr class="border-b border-neutral-800">
+                  <th class="px-4 py-3 text-left text-xs font-semibold text-neutral-500 uppercase tracking-wider">Access ID</th>
+                  <th class="px-4 py-3 text-left text-xs font-semibold text-neutral-500 uppercase tracking-wider">Volunteer</th>
+                  <th class="px-4 py-3 text-left text-xs font-semibold text-neutral-500 uppercase tracking-wider">Segment</th>
+                  <th class="px-4 py-3 text-left text-xs font-semibold text-neutral-500 uppercase tracking-wider">Status</th>
+                  <th class="px-4 py-3"></th>
+                </tr>
+              </thead>
+              <tbody id="access-cards-body" class="divide-y divide-neutral-800/50"></tbody>
+            </table>
+          </div>
+          <div id="no-access-cards-message" class="text-center py-6 text-neutral-600 hidden"><p class="text-sm">No access cards issued today.</p></div>
         </div>
       </div>
 
