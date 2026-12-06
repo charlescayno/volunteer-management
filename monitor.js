@@ -435,6 +435,13 @@ function cardReturnedOnForce(log, now) {
   return log && (log.accessId || "").toString().trim() && !log.accessReturned ? { accessReturned: now } : {};
 }
 
+// Access ID cell: bold number, or struck-through number plus green "Returned" pill once handed back
+function accessIdCell(log, boldClass) {
+  if (!log.accessId) return null;
+  if (log.accessReturned) return `<span class="access-id-returned inline-flex items-center gap-1.5"><span class="font-mono line-through text-neutral-500">${log.accessId}</span><span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-green-500/15 text-green-400 text-[10px] font-semibold"><span class="material-icons-round" style="font-size:11px">check</span>Returned</span></span>`;
+  return `<span class="${boldClass}">${log.accessId}</span>`;
+}
+
 function accessDot(log) {
   const id = (log.accessId || "").toString().trim();
   if (!id) return "";
@@ -448,7 +455,7 @@ function renderAccessStrip() {
   const el = document.getElementById("access-nocomms-strip");
   if (!el) return;
   const list = Object.entries(allLogs).map(([key, l]) => ({ key, ...l }))
-    .filter((l) => !l.timeOut && l.status !== "pending" && l.status !== "pending-out" && (l.accessId || "").toString().trim() && (!l.commsId || l.commsId === "NONE"));
+    .filter((l) => !l.timeOut && l.status !== "pending" && l.status !== "pending-out" && (l.accessId || "").toString().trim() && !l.accessReturned && (!l.commsId || l.commsId === "NONE"));
   el.classList.toggle("hidden", !list.length);
   if (!list.length) { el.innerHTML = ""; return; }
   el.innerHTML = `<div class="flex items-center gap-2 mb-2"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span><span class="text-xs font-bold text-yellow-400 uppercase tracking-widest">Access ID, no comms</span><span class="text-xs text-neutral-500 font-mono">(${list.length})</span></div><div class="flex flex-wrap gap-2">${list.map((l) => `<div class="access-strip-item flex items-center gap-2 bg-yellow-400/10 border border-yellow-400/40 rounded-lg px-3 py-1.5"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400 flex-shrink-0"></span><span class="text-sm font-bold text-white">${l.name || "—"}</span><span class="text-xs text-neutral-400">${l.segment || ""}${l.role ? " · " + l.role : ""}</span><span class="text-xs font-mono font-bold text-yellow-300">${l.accessId}</span></div>`).join("")}</div>`;
@@ -984,7 +991,7 @@ function renderTable() {
   if (activeSearch) {
     const q = activeSearch.toLowerCase();
     displayedActiveEntries = displayedActiveEntries.filter(l =>
-      `${l.name} ${l.segment} ${l.role} ${l.commsId} ${l.numberedId} ${l.accessId || ""}`.toLowerCase().includes(q)
+      `${l.name} ${l.segment} ${l.role} ${l.commsId} ${l.numberedId} ${l.accessId || ""} ${l.accessReturned ? "returned" : ""}`.toLowerCase().includes(q)
     );
   }
   if (activeSegFilter !== "all") {
@@ -1078,7 +1085,7 @@ function renderTable() {
       td(log.numberedId ? `<span class="font-mono font-bold text-white">#${log.numberedId}</span>` : '<span class="text-neutral-600">—</span>')
     );
     row.appendChild(
-      td(log.accessId ? `<span class="font-mono font-bold text-white">${log.accessId}</span>` : '<span class="text-neutral-600">—</span>')
+      td(accessIdCell(log, "font-mono font-bold text-white") || '<span class="text-neutral-600">—</span>')
     );
 
     // ID status
@@ -1115,7 +1122,7 @@ function renderTable() {
   if (compSearch) {
     const q = compSearch.toLowerCase();
     displayedCompletedEntries = displayedCompletedEntries.filter(l =>
-      `${l.name} ${l.segment} ${l.role} ${l.commsId} ${l.numberedId} ${l.accessId || ""}`.toLowerCase().includes(q)
+      `${l.name} ${l.segment} ${l.role} ${l.commsId} ${l.numberedId} ${l.accessId || ""} ${l.accessReturned ? "returned" : ""}`.toLowerCase().includes(q)
     );
   }
 
@@ -1159,7 +1166,7 @@ function renderTable() {
       td(log.numberedId ? `<span class="font-mono text-neutral-400">#${log.numberedId}</span>` : '<span class="text-neutral-700">—</span>')
     );
     row.appendChild(
-      td(log.accessId ? `<span class="font-mono text-neutral-400">${log.accessId}</span>` : '<span class="text-neutral-700">—</span>')
+      td(accessIdCell(log, "font-mono text-neutral-400") || '<span class="text-neutral-700">—</span>')
     );
     row.appendChild(
       td(`<span class="font-mono text-neutral-500">${formatTime(log.timeIn)}</span>`)
