@@ -430,6 +430,11 @@ function commsButton(commsId) {
 // Render
 // =============================
 // Yellow dot = volunteer holds an Access ID card (hollow grey once returned)
+// Force time-out / sign-out counts as the access card being returned
+function cardReturnedOnForce(log, now) {
+  return log && (log.accessId || "").toString().trim() && !log.accessReturned ? { accessReturned: now } : {};
+}
+
 function accessDot(log) {
   const id = (log.accessId || "").toString().trim();
   if (!id) return "";
@@ -1197,6 +1202,7 @@ function renderTable() {
         timeOut: now,
         status: null,
         commsStatusOut: "OK",
+        ...cardReturnedOnForce(allLogs[key], now),
       });
 
       await releaseCommsOrAutoAssign(comms);
@@ -1530,7 +1536,7 @@ function renderCommsView(map) {
         const confirmed = await showConfirm(`Force time-out for "${name}"?`);
         if (!confirmed) return;
         const now = new Date().toISOString();
-        await db.ref(`logs/${todayDate}/${key}`).update({ timeOut: now, status: null, commsStatusOut: "OK" });
+        await db.ref(`logs/${todayDate}/${key}`).update({ timeOut: now, status: null, commsStatusOut: "OK", ...cardReturnedOnForce(allLogs[key], now) });
         await releaseCommsOrAutoAssign(comms);
         syncToSheets({ action: "timeOut", logKey: key, timeOut: now, timeIn: time });
         logAuditEvent("FORCE_TIMEOUT", `Force timed out "${name}" (Comms: ${comms || 'None'})`, "force_timeout");
@@ -2210,7 +2216,7 @@ document.getElementById("comms-content")?.addEventListener("click", async (e) =>
     const { key, comms, name, time } = so.dataset;
     if (!(await showConfirm(`Sign out "${name}" from ${comms}? This times them out.`))) return;
     const now = new Date().toISOString();
-    await db.ref(`logs/${todayDate}/${key}`).update({ timeOut: now, status: null, commsStatusOut: "OK" });
+    await db.ref(`logs/${todayDate}/${key}`).update({ timeOut: now, status: null, commsStatusOut: "OK", ...cardReturnedOnForce(allLogs[key], now) });
     await releaseCommsOrAutoAssign(comms);
     syncToSheets({ action: "timeOut", logKey: key, timeOut: now, timeIn: time });
     logAuditEvent("FORCE_TIMEOUT", `Signed out "${name}" from comms overview (Comms: ${comms})`, "force_timeout");
@@ -2945,7 +2951,8 @@ document.getElementById("force-timeout-all-btn")?.addEventListener("click", asyn
     await db.ref(`logs/${todayDate}/${key}`).update({
       timeOut: now,
       status: null,
-      commsStatusOut: "OK"
+      commsStatusOut: "OK",
+      ...cardReturnedOnForce(log, now)
     });
     if (log.commsId && log.commsId !== "NONE" && log.commsId !== "N/A") {
       await releaseCommsOrAutoAssign(log.commsId);
