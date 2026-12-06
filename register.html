@@ -70,6 +70,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   </head>
   <body class="bg-neutral-950 min-h-screen flex items-center justify-center p-4" style="font-family:'Inter',sans-serif;">
@@ -205,15 +206,6 @@
 
     <script>
       // Firebase
-      const firebaseConfig = {
-        apiKey: "AIzaSyB8ahT56WbEUaGAymsRNNA-DrfZnUnWIwk",
-        authDomain: "test-database-55379.firebaseapp.com",
-        databaseURL: "https://test-database-55379-default-rtdb.asia-southeast1.firebasedatabase.app",
-        projectId: "test-database-55379",
-        storageBucket: "test-database-55379.firebasestorage.app",
-        messagingSenderId: "933688602756",
-        appId: "1:933688602756:web:392a3a4ce040cb9d4452d1",
-      };
       if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
       const db = firebase.database();
 
