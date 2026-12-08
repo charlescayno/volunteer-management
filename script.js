@@ -311,14 +311,26 @@ const startQrScanner = async () => {
   if (scannerArea) scannerArea.innerHTML = "";
 
   const skeleton = document.getElementById("qr-skeleton");
+  const scanMsg = document.getElementById("scan-message");
+  const retryBtn = document.getElementById("retry-camera-btn");
   if (skeleton) skeleton.classList.remove("hidden");
+  if (scanMsg) scanMsg.classList.add("hidden");
+  if (retryBtn) retryBtn.classList.add("hidden");
   if (scannerArea) scannerArea.style.opacity = "0";
+
+  const facingMode = localStorage.getItem("vm_camera_facing") === "environment" ? "environment" : "user";
+  if (scannerArea) {
+    scannerArea.classList.toggle("rear-camera", facingMode === "environment");
+  }
 
   try {
     const devices = await Html5Qrcode.getCameras();
     if (!devices || !devices.length) {
-      document.getElementById("scan-message").textContent = "No camera found on this device.";
-      document.getElementById("scan-message").classList.remove("hidden");
+      if (scanMsg) {
+        scanMsg.textContent = "No camera found on this device.";
+        scanMsg.classList.remove("hidden");
+      }
+      if (retryBtn) retryBtn.classList.remove("hidden");
       if (skeleton) skeleton.classList.add("hidden");
       scannerBusy = false;
       return;
@@ -328,7 +340,7 @@ const startQrScanner = async () => {
     html5QrcodeScanner = new Html5Qrcode("qr-scanner-area");
 
     await html5QrcodeScanner.start(
-      { facingMode: "user" },
+      { facingMode },
       { fps: 10, qrbox: { width: 250, height: 250 } },
       onScanSuccess,
       onScanError
@@ -342,8 +354,11 @@ const startQrScanner = async () => {
   } catch (err) {
     if (skeleton) skeleton.classList.add("hidden");
     if (scannerArea) scannerArea.style.opacity = "1";
-    document.getElementById("scan-message").textContent = `Error accessing camera: ${err.message || err}`;
-    document.getElementById("scan-message").classList.remove("hidden");
+    if (scanMsg) {
+      scanMsg.textContent = `Error accessing camera: ${err.message || err}`;
+      scanMsg.classList.remove("hidden");
+    }
+    if (retryBtn) retryBtn.classList.remove("hidden");
     console.error("Camera error:", err);
   }
 
@@ -353,6 +368,21 @@ const startQrScanner = async () => {
 
 document.addEventListener("DOMContentLoaded", () => {
   updateSoundToggleUI();
+  const switchCamBtn = document.getElementById("switch-camera-btn");
+  if (switchCamBtn) {
+    switchCamBtn.addEventListener("click", () => {
+      const next = localStorage.getItem("vm_camera_facing") === "environment" ? "user" : "environment";
+      localStorage.setItem("vm_camera_facing", next);
+      if (typeof vmShowToast === "function") {
+        vmShowToast(next === "environment" ? "Switched to rear camera" : "Switched to front camera", "info", 2000);
+      }
+      startQrScanner();
+    });
+  }
+  const retryCamBtn = document.getElementById("retry-camera-btn");
+  if (retryCamBtn) {
+    retryCamBtn.addEventListener("click", () => startQrScanner());
+  }
   if (document.getElementById("qr-scanner-area")) {
     startQrScanner();
   }
@@ -401,7 +431,7 @@ async function handleVolunteerScan(id) {
     if (!volunteerSnapshot.exists()) {
       console.error("Volunteer ID not found in Firebase:", volunteerId); // DIAGNOSTIC LOG 3
       playTone("error");
-      alert("Error: Volunteer ID not recognized. Please check with an admin.");
+      vmShowToast("Volunteer ID not recognized. Please check with an admin.", "error");
 
       // Full clear and restart on failure
       if (html5QrcodeScanner)
@@ -565,7 +595,7 @@ async function handleVolunteerScan(id) {
   } catch (error) {
     console.error("Firebase/Scan Error during lookup:", error);
     playTone("error");
-    alert("An error occurred while checking your status. Please try again.");
+    vmShowToast("An error occurred while checking your status. Please try again.", "error");
 
     // Full clear and restart on failure
     if (html5QrcodeScanner)
@@ -609,7 +639,7 @@ if (document.getElementById("time-out-btn")) {
         startPendingTimeOutListener(date, currentLogKey);
       } catch (error) {
         console.error("Error retrieving log for time out:", error);
-        alert("Could not retrieve active log details. Please try scanning again.");
+        vmShowToast("Could not retrieve active log details. Please try scanning again.", "error");
         startQrScanner();
       }
     }
@@ -1757,14 +1787,14 @@ if (document.getElementById("reset-scan-btn")) {
         const segPills = v.team ? v.team.split(",").map(s => {
           const seg = s.trim();
           const icon = segmentIcons[seg] || "";
-          return `<span class="inline-flex items-center gap-0.5 text-[10px] font-medium bg-neutral-100 text-neutral-500 px-1.5 py-0.5 rounded">${icon ? `<span class="material-icons-round" style="font-size:10px">${icon}</span>` : ""}${seg}</span>`;
+          return `<span class="inline-flex items-center gap-0.5 text-[10px] font-medium bg-neutral-100 text-neutral-500 px-1.5 py-0.5 rounded">${icon ? `<span class="material-icons-round" style="font-size:10px">${icon}</span>` : ""}${vmEscapeHtml(seg)}</span>`;
         }).join("") : "";
         item.innerHTML = `
           <span class="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center flex-shrink-0">
             <span class="material-icons-round text-neutral-400 text-sm">person</span>
           </span>
           <span class="flex flex-col min-w-0">
-            <span class="font-medium text-neutral-800">${v.name}</span>
+            <span class="font-medium text-neutral-800">${vmEscapeHtml(v.name)}</span>
             ${segPills ? `<span class="flex flex-wrap gap-1 mt-0.5">${segPills}</span>` : ""}
           </span>`;
         item.addEventListener("click", () => selectExisting(v));
@@ -1779,7 +1809,7 @@ if (document.getElementById("reset-scan-btn")) {
         <span class="w-8 h-8 rounded-full bg-neutral-900 flex items-center justify-center flex-shrink-0">
           <span class="material-icons-round text-white text-sm">person_add</span>
         </span>
-        <span>I'm not listed — register as <strong class="text-neutral-800">${toTitleCase(input.value.trim())}</strong></span>`;
+        <span>I'm not listed — register as <strong class="text-neutral-800">${vmEscapeHtml(toTitleCase(input.value.trim()))}</strong></span>`;
       createOpt.addEventListener("click", selectNewUser);
       resultsInner.appendChild(createOpt);
     } else {
@@ -1787,7 +1817,7 @@ if (document.getElementById("reset-scan-btn")) {
       const empty = document.createElement("div");
       empty.className = "px-4 py-5 text-center";
       empty.innerHTML = `
-        <p class="text-sm text-neutral-400 mb-3">No one named "<strong class="text-neutral-600">${toTitleCase(input.value.trim())}</strong>" found</p>
+        <p class="text-sm text-neutral-400 mb-3">No one named "<strong class="text-neutral-600">${vmEscapeHtml(toTitleCase(input.value.trim()))}</strong>" found</p>
         <button type="button" class="inline-flex items-center gap-2 px-4 py-2 bg-neutral-900 text-white text-sm font-semibold rounded-lg hover:bg-neutral-700 transition" id="quick-create-inline">
           <span class="material-icons-round text-sm">person_add</span>
           Register as new volunteer
@@ -1966,7 +1996,7 @@ if (document.getElementById("register-name")) {
       item.type = "button";
       item.className = "w-full text-left px-3 py-2 text-sm hover:bg-neutral-50 transition flex items-center justify-between";
       item.innerHTML = `
-        <span class="font-medium text-neutral-800">${v.name}</span>
+        <span class="font-medium text-neutral-800">${vmEscapeHtml(v.name)}</span>
         <span class="text-xs text-amber-600 font-medium">Already registered</span>
       `;
       item.addEventListener("click", () => {
@@ -2003,7 +2033,7 @@ if (document.getElementById("register-form")) {
       const contact = document.getElementById("register-contact").value.trim();
 
       if (!name) {
-        alert("Please enter a name.");
+        vmShowToast("Please enter a name.", "warning");
         return;
       }
 
@@ -2068,7 +2098,7 @@ if (document.getElementById("register-form")) {
         showStage("qr-result");
       } catch (error) {
         console.error("Registration error:", error);
-        alert("Registration failed. Please try again.");
+        vmShowToast("Registration failed. Please try again.", "error");
       }
     });
 }
@@ -2190,7 +2220,7 @@ if (document.getElementById("guest-form")) {
       showStage("guest-qr");
     } catch (error) {
       hideLoading();
-      alert("Registration failed. Please try again.");
+      vmShowToast("Registration failed. Please try again.", "error");
     }
   });
 }
@@ -2259,8 +2289,8 @@ if (document.getElementById("search-user-input")) {
       row.className = "w-full text-left px-3 py-3 bg-white hover:bg-neutral-50 transition duration-150 flex items-center justify-between";
       row.innerHTML = `
         <div>
-          <span class="font-semibold text-neutral-800">${v.name}</span>
-          ${v.team ? `<span class="text-xs text-neutral-400 ml-2">${v.team}</span>` : ""}
+          <span class="font-semibold text-neutral-800">${vmEscapeHtml(v.name)}</span>
+          ${v.team ? `<span class="text-xs text-neutral-400 ml-2">${vmEscapeHtml(v.team)}</span>` : ""}
         </div>
         <span class="material-icons-round text-neutral-400 text-base">qr_code_2</span>
       `;

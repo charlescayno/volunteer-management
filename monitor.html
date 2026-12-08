@@ -6,63 +6,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <title>Live Production — Monitor</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#171717">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              neutral: {
-                50: 'rgb(var(--c-n-50) / <alpha-value>)',
-                100: 'rgb(var(--c-n-100) / <alpha-value>)',
-                200: 'rgb(var(--c-n-200) / <alpha-value>)',
-                300: 'rgb(var(--c-n-300) / <alpha-value>)',
-                400: 'rgb(var(--c-n-400) / <alpha-value>)',
-                500: 'rgb(var(--c-n-500) / <alpha-value>)',
-                600: 'rgb(var(--c-n-600) / <alpha-value>)',
-                700: 'rgb(var(--c-n-700) / <alpha-value>)',
-                800: 'rgb(var(--c-n-800) / <alpha-value>)',
-                900: 'rgb(var(--c-n-900) / <alpha-value>)',
-                950: 'rgb(var(--c-n-950) / <alpha-value>)',
-              },
-              white: 'rgb(var(--c-white) / <alpha-value>)',
-              amber: {
-                300: 'rgb(var(--c-amber-300) / <alpha-value>)',
-                400: 'rgb(var(--c-amber-400) / <alpha-value>)',
-                500: 'rgb(var(--c-amber-500) / <alpha-value>)',
-                600: 'rgb(var(--c-amber-600) / <alpha-value>)',
-                800: 'rgb(var(--c-amber-800) / <alpha-value>)',
-                900: 'rgb(var(--c-amber-900) / <alpha-value>)',
-              },
-              red: {
-                300: 'rgb(var(--c-red-300) / <alpha-value>)',
-                400: 'rgb(var(--c-red-400) / <alpha-value>)',
-                500: 'rgb(var(--c-red-500) / <alpha-value>)',
-                600: 'rgb(var(--c-red-600) / <alpha-value>)',
-                900: 'rgb(var(--c-red-900) / <alpha-value>)',
-              },
-              green: {
-                400: 'rgb(var(--c-green-400) / <alpha-value>)',
-                500: 'rgb(var(--c-green-500) / <alpha-value>)',
-                600: 'rgb(var(--c-green-600) / <alpha-value>)',
-                900: 'rgb(var(--c-green-900) / <alpha-value>)',
-              },
-              sky: {
-                400: 'rgb(var(--c-sky-400) / <alpha-value>)',
-                900: 'rgb(var(--c-sky-900) / <alpha-value>)',
-              },
-              violet: {
-                400: 'rgb(var(--c-violet-400) / <alpha-value>)',
-                900: 'rgb(var(--c-violet-900) / <alpha-value>)',
-              }
-            }
-          }
-        }
-      }
-    </script>
+    <script src="tailwind-config.js"></script>
     <script>
       if (localStorage.getItem('vm-theme') === 'light') {
           document.documentElement.classList.add('light-theme');
@@ -75,42 +24,41 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
     <script src="firebase-config.js"></script>
+    <script src="shared-utils.js"></script>
     <script src="admin-gate.js"></script>
-    <!-- SheetJS for XLSX export -->
-    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
   </head>
   <body class="bg-neutral-950 min-h-screen p-4 md:p-6" style="font-family:'Inter',sans-serif;">
     <div id="offline-banner" class="hidden bg-red-600 text-white text-center text-xs py-1.5 font-bold tracking-widest uppercase sticky top-0 z-50 shadow-md">You are currently offline. Scans will be saved locally and synced later.</div>
     <div class="w-full max-w-5xl mx-auto">
       <!-- Header -->
-      <div class="flex items-center justify-between mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div class="flex items-center gap-3">
-          <div class="bg-white rounded-full w-10 h-10 flex items-center justify-center p-0.5">
-            <img src="ccf-logo.png" alt="CCF" class="h-7 w-7 object-contain invert" />
+          <div class="bg-neutral-900 border border-neutral-800 rounded-full w-10 h-10 flex items-center justify-center p-1">
+            <img src="icon.svg" alt="Volunteer Management Logo" class="h-8 w-8 object-contain rounded-full" />
           </div>
           <div>
             <h1 class="text-lg font-bold text-white">Live Production</h1>
             <p class="text-xs text-neutral-500 uppercase tracking-widest font-medium">Administrator Mode</p>
           </div>
         </div>
-        <div class="flex items-center gap-3">
-          <a href="register.html" target="_blank" class="text-xs font-semibold text-neutral-400 bg-neutral-900 border border-neutral-800 hover:border-neutral-600 hover:text-white rounded-lg px-3 py-2 transition duration-150 flex items-center gap-1.5" title="Registration">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <a href="register.html" target="_blank" class="text-xs font-semibold text-neutral-400 bg-neutral-900 border border-neutral-800 hover:border-neutral-600 hover:text-white rounded-lg px-3 py-2 transition duration-150 flex items-center gap-1.5" title="Registration" aria-label="Registration">
             <span class="material-icons-round text-sm">how_to_reg</span>
             <span class="hidden sm:inline">Registration</span>
           </a>
-          <a href="index.html" target="_blank" class="text-xs font-semibold text-neutral-400 bg-neutral-900 border border-neutral-800 hover:border-neutral-600 hover:text-white rounded-lg px-3 py-2 transition duration-150 flex items-center gap-1.5" title="Volunteer Checkpoint">
+          <a href="index.html" target="_blank" class="text-xs font-semibold text-neutral-400 bg-neutral-900 border border-neutral-800 hover:border-neutral-600 hover:text-white rounded-lg px-3 py-2 transition duration-150 flex items-center gap-1.5" title="Volunteer Checkpoint" aria-label="Volunteer Checkpoint">
             <span class="material-icons-round text-sm">badge</span>
             <span class="hidden sm:inline">Checkpoint</span>
           </a>
-          <a href="previous-logs.html" id="previous-logs-link" class="text-xs font-semibold text-neutral-400 bg-neutral-900 border border-neutral-800 hover:border-neutral-600 hover:text-white rounded-lg px-3 py-2 transition duration-150 flex items-center gap-1.5" title="Previous Logs">
+          <a href="previous-logs.html" id="previous-logs-link" class="text-xs font-semibold text-neutral-400 bg-neutral-900 border border-neutral-800 hover:border-neutral-600 hover:text-white rounded-lg px-3 py-2 transition duration-150 flex items-center gap-1.5" title="Previous Logs" aria-label="Previous Logs">
             <span class="material-icons-round text-sm">history</span>
             <span class="hidden sm:inline">Previous Logs</span>
           </a>
-          <button id="theme-toggle-btn" class="text-xs font-semibold text-neutral-400 bg-neutral-900 border border-neutral-800 hover:border-neutral-600 hover:text-white rounded-lg px-3 py-2 transition duration-150 flex items-center gap-1.5" title="Toggle Light/Dark Mode">
+          <button id="theme-toggle-btn" class="text-xs font-semibold text-neutral-400 bg-neutral-900 border border-neutral-800 hover:border-neutral-600 hover:text-white rounded-lg px-3 py-2 transition duration-150 flex items-center gap-1.5" title="Toggle Light/Dark Mode" aria-label="Toggle Light or Dark Mode">
             <span class="material-icons-round text-sm" id="theme-toggle-icon">light_mode</span>
             <span class="hidden sm:inline">Theme</span>
           </button>
-          <button id="toggle-volunteers-btn" class="text-xs font-semibold text-neutral-400 bg-neutral-900 border border-neutral-800 hover:border-neutral-600 hover:text-white rounded-lg px-3 py-2 transition duration-150 flex items-center gap-1.5" title="View Directory">
+          <button id="toggle-volunteers-btn" class="text-xs font-semibold text-neutral-400 bg-neutral-900 border border-neutral-800 hover:border-neutral-600 hover:text-white rounded-lg px-3 py-2 transition duration-150 flex items-center gap-1.5" title="View Directory" aria-label="View Registered Volunteers">
             <span class="material-icons-round text-sm">people</span>
             <span id="registered-count">0</span> Registered
           </button>
@@ -123,8 +71,8 @@
 
 
       <!-- Search & Reset -->
-      <div class="flex items-center gap-3 mb-4">
-        <div class="flex-1 relative">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 mb-4">
+        <div class="flex-1 min-w-[200px] relative">
           <span class="material-icons-round absolute left-3 top-1/2 -translate-y-1/2 text-neutral-600 text-lg">search</span>
           <input
             type="text"
@@ -140,20 +88,20 @@
           <span class="material-icons-round text-sm">sync</span>
           <span id="sync-sheets-label">Sync Sheets</span>
         </button>
-        <button id="top-download-xlsx-btn" class="flex items-center gap-1.5 text-xs text-neutral-500 hover:text-emerald-400 bg-neutral-900 border border-neutral-800 hover:border-emerald-900 rounded-lg px-3 py-2.5 transition duration-150" title="Download Excel (XLSX)">
+        <button id="top-download-xlsx-btn" class="flex items-center gap-1.5 text-xs text-neutral-500 hover:text-emerald-400 bg-neutral-900 border border-neutral-800 hover:border-emerald-900 rounded-lg px-3 py-2.5 transition duration-150" title="Download Excel (XLSX)" aria-label="Export XLSX">
           <span class="material-icons-round text-sm">download</span>
           <span class="hidden sm:inline">Export XLSX</span>
         </button>
-        <button id="activity-log-btn" class="relative flex items-center gap-1.5 text-xs text-neutral-400 hover:text-amber-400 bg-neutral-900 border border-neutral-800 hover:border-amber-900 rounded-lg px-3 py-2.5 transition duration-150" title="View Administrative Activity Log & Audit Trail">
+        <button id="activity-log-btn" class="relative flex items-center gap-1.5 text-xs text-neutral-400 hover:text-amber-400 bg-neutral-900 border border-neutral-800 hover:border-amber-900 rounded-lg px-3 py-2.5 transition duration-150" title="View Administrative Activity Log & Audit Trail" aria-label="View Activity Log">
           <span class="material-icons-round text-sm">manage_history</span>
           <span class="hidden sm:inline">Activity Log</span>
           <span id="activity-log-count-badge" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-0.2 bg-amber-500 text-neutral-950 font-bold text-[9px] rounded-full"></span>
         </button>
-        <button id="backup-menu-btn" class="flex items-center gap-1.5 text-xs text-neutral-400 hover:text-violet-400 bg-neutral-900 border border-neutral-800 hover:border-violet-900 rounded-lg px-3 py-2.5 transition duration-150" title="Backup & Export System Records">
+        <button id="backup-menu-btn" class="flex items-center gap-1.5 text-xs text-neutral-400 hover:text-violet-400 bg-neutral-900 border border-neutral-800 hover:border-violet-900 rounded-lg px-3 py-2.5 transition duration-150" title="Backup & Export System Records" aria-label="Backup System Records">
           <span class="material-icons-round text-sm">cloud_sync</span>
           <span class="hidden sm:inline">Backup</span>
         </button>
-        <button id="monitor-sound-toggle" class="p-2 text-neutral-400 hover:text-white bg-neutral-900 border border-neutral-800 rounded-lg transition duration-150 flex items-center justify-center" title="Toggle Sound Feedback">
+        <button id="monitor-sound-toggle" class="p-2 text-neutral-400 hover:text-white bg-neutral-900 border border-neutral-800 rounded-lg transition duration-150 flex items-center justify-center" title="Toggle Sound Feedback" aria-label="Toggle Sound Feedback">
           <span id="monitor-sound-icon" class="material-icons-round text-base">volume_up</span>
         </button>
       </div>

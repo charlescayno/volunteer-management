@@ -225,8 +225,8 @@ button:active:not(:disabled) {
     margin: 0 auto;
 }
 
-/* Mirror the camera feed for selfie view */
-#qr-scanner-area video {
+/* Mirror the camera feed for selfie view (disabled when rear camera is active) */
+#qr-scanner-area:not(.rear-camera) video {
     transform: scaleX(-1);
 }
 

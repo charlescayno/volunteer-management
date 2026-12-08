@@ -12,70 +12,13 @@
     <meta name="theme-color" content="#171717">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              neutral: {
-                50: 'rgb(var(--c-n-50) / <alpha-value>)',
-                100: 'rgb(var(--c-n-100) / <alpha-value>)',
-                200: 'rgb(var(--c-n-200) / <alpha-value>)',
-                300: 'rgb(var(--c-n-300) / <alpha-value>)',
-                400: 'rgb(var(--c-n-400) / <alpha-value>)',
-                500: 'rgb(var(--c-n-500) / <alpha-value>)',
-                600: 'rgb(var(--c-n-600) / <alpha-value>)',
-                700: 'rgb(var(--c-n-700) / <alpha-value>)',
-                800: 'rgb(var(--c-n-800) / <alpha-value>)',
-                900: 'rgb(var(--c-n-900) / <alpha-value>)',
-                950: 'rgb(var(--c-n-950) / <alpha-value>)',
-              },
-              white: 'rgb(var(--c-white) / <alpha-value>)',
-              amber: {
-                300: 'rgb(var(--c-amber-300) / <alpha-value>)',
-                400: 'rgb(var(--c-amber-400) / <alpha-value>)',
-                500: 'rgb(var(--c-amber-500) / <alpha-value>)',
-                600: 'rgb(var(--c-amber-600) / <alpha-value>)',
-                800: 'rgb(var(--c-amber-800) / <alpha-value>)',
-                900: 'rgb(var(--c-amber-900) / <alpha-value>)',
-              },
-              red: {
-                300: 'rgb(var(--c-red-300) / <alpha-value>)',
-                400: 'rgb(var(--c-red-400) / <alpha-value>)',
-                500: 'rgb(var(--c-red-500) / <alpha-value>)',
-                600: 'rgb(var(--c-red-600) / <alpha-value>)',
-                900: 'rgb(var(--c-red-900) / <alpha-value>)',
-              },
-              green: {
-                400: 'rgb(var(--c-green-400) / <alpha-value>)',
-                500: 'rgb(var(--c-green-500) / <alpha-value>)',
-                600: 'rgb(var(--c-green-600) / <alpha-value>)',
-                900: 'rgb(var(--c-green-900) / <alpha-value>)',
-              },
-              sky: {
-                400: 'rgb(var(--c-sky-400) / <alpha-value>)',
-                900: 'rgb(var(--c-sky-900) / <alpha-value>)',
-              },
-              violet: {
-                400: 'rgb(var(--c-violet-400) / <alpha-value>)',
-                900: 'rgb(var(--c-violet-900) / <alpha-value>)',
-              }
-            }
-          }
-        }
-      }
-    </script>
-    <script>
-      if (localStorage.getItem('vm-theme') === 'light') {
-          document.documentElement.classList.add('light-theme');
-      }
-    </script>
+    <script src="tailwind-config.js"></script>
     <link rel="stylesheet" href="style.css" />
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
     <script src="firebase-config.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script>
+    <script src="shared-utils.js"></script>
     <!-- QR Scanner Library -->
     <script src="https://unpkg.com/html5-qrcode"></script>
     <!-- QR Code Generator -->
@@ -87,11 +30,11 @@
   <body class="bg-neutral-950 min-h-screen flex items-center justify-center p-4" style="font-family:'Inter',sans-serif;">
     <div id="offline-banner" class="hidden bg-red-600 text-white text-center text-xs py-1.5 font-bold tracking-widest uppercase sticky top-0 z-50 shadow-md">You are currently offline. Scans will be saved locally and synced later.</div>
     <div id="main-card" class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 md:p-8 overflow-hidden">
-      <!-- Header with CCF Logo (clickable → back to scan) -->
+      <!-- Header with Logo (clickable → back to scan) -->
       <div id="header-home-btn" class="cursor-pointer">
         <div class="flex items-center justify-center mb-2">
           <div class="bg-neutral-900 rounded-full w-12 h-12 flex items-center justify-center p-1">
-            <img src="ccf-logo.png" alt="CCF Logo" class="h-9 w-9 object-contain" />
+            <img src="icon.svg" alt="Volunteer Management Logo" class="h-9 w-9 object-contain rounded-full" />
           </div>
         </div>
         <h1 class="text-xl font-bold text-center text-neutral-900 tracking-tight mb-0.5">
@@ -103,7 +46,10 @@
 
       <!-- Mode & Sound Bar -->
       <div class="flex items-center justify-end gap-2 mb-3.5 px-0.5">
-        <button id="scan-sound-toggle" type="button" title="Toggle Sound Feedback (Web Audio)" class="p-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-600 transition flex items-center justify-center">
+        <button id="switch-camera-btn" type="button" title="Switch Front / Rear Camera" aria-label="Switch Front or Rear Camera" class="p-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-600 transition flex items-center justify-center">
+          <span class="material-icons-round text-base">flip_camera_ios</span>
+        </button>
+        <button id="scan-sound-toggle" type="button" title="Toggle Sound Feedback (Web Audio)" aria-label="Toggle Sound Feedback" class="p-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-600 transition flex items-center justify-center">
           <span id="scan-sound-icon" class="material-icons-round text-base">volume_up</span>
         </button>
       </div>
@@ -124,6 +70,10 @@
           <div id="qr-scanner-area" class="w-full h-full"></div>
         </div>
         <p id="scan-message" class="mt-2 text-sm text-red-500 hidden"></p>
+        <button id="retry-camera-btn" type="button" class="hidden mt-2 mb-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-700 transition">
+          <span class="material-icons-round text-sm">refresh</span>
+          Retry Camera
+        </button>
 
         <!-- Name input -->
         <div>
@@ -494,7 +444,7 @@
     <div id="loading-overlay" class="fixed inset-0 bg-white/90 backdrop-blur-sm z-50 flex items-center justify-center hidden">
       <div class="flex flex-col items-center gap-4">
         <div class="bg-neutral-900 rounded-full w-12 h-12 flex items-center justify-center p-1">
-          <img src="ccf-logo.png" alt="CCF" class="h-9 w-9 object-contain" />
+          <img src="icon.svg" alt="Volunteer Management Logo" class="h-9 w-9 object-contain rounded-full" />
         </div>
         <div class="text-center">
           <p class="text-base font-bold text-neutral-900">Live Production</p>

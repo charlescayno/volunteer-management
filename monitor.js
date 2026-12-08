@@ -142,13 +142,20 @@ async function enforceAutoLogout(allDatesObj) {
     
     for (const [key, log] of Object.entries(dateLogs)) {
       if (!log.timeOut && log.status !== 'pending') {
-        const fakeTimeOut = new Date(dateStr + 'T02:00:00').toISOString(); // 2:00 AM next day roughly
-        updates[`logs/${dateStr}/${key}/timeOut`] = fakeTimeOut;
+        // End of that calendar day in Manila time (UTC+8), never earlier than timeIn
+        const eodDate = new Date(`${dateStr}T23:59:00+08:00`);
+        const timeInDate = log.timeIn ? new Date(log.timeIn) : null;
+        const safeTimeOut = (timeInDate && !isNaN(timeInDate) && timeInDate > eodDate ? timeInDate : eodDate).toISOString();
+        updates[`logs/${dateStr}/${key}/timeOut`] = safeTimeOut;
         updates[`logs/${dateStr}/${key}/status`] = null;
         
         if (log.commsId && log.commsId !== "NONE" && log.commsId !== "N/A") {
-           // Release comms
-           await db.ref(`comms/${log.commsId}`).update({ status: "available", assignedTo: null, assignedTime: null });
+          // Only release comms if it is still assigned to this stale volunteer/log
+          const commsSnap = await db.ref(`comms/${log.commsId}`).once("value");
+          const commsVal = commsSnap.val();
+          if (commsVal && (commsVal.assignedTo === log.name || commsVal.assignedTo === log.volunteerId)) {
+            await db.ref(`comms/${log.commsId}`).update({ status: "available", assignedTo: null, assignedTime: null });
+          }
         }
       }
     }

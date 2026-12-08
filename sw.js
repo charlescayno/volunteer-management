@@ -1,19 +1,22 @@
-const CACHE_NAME = "vm-cache-v62";
+const CACHE_NAME = "vm-cache-v64";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
+  "./register.html",
   "./monitor.html",
+  "./previous-logs.html",
   "./style.css",
+  "./tailwind-config.js",
+  "./shared-utils.js",
   "./script.js",
   "./monitor.js",
-  "./previous-logs.html",
   "./previous-logs.js",
   "./export-xlsx.js",
   "./firebase-config.js",
   "./admin-gate.js",
   "./manifest.json",
   "./favicon.svg",
-  "./ccf-logo.png"
+  "./icon.svg"
 ];
 
 // URLs to cache dynamically (CDNs)
@@ -53,26 +56,33 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
-  // Exclude Firebase API and Google Sheets API from caching
-  if (url.hostname.includes("firebasedatabase.app") || 
-      url.hostname.includes("googleapis.com") && url.pathname.includes("/v4/spreadsheets") ||
-      url.hostname.includes("script.google.com")) {
-    return; // Let the browser handle these normally
+  // Exclude Firebase API, Google Auth, and Google Sheets API from caching
+  if (
+    url.hostname.includes("firebasedatabase.app") ||
+    url.hostname.includes("identitytoolkit.googleapis.com") ||
+    url.hostname.includes("securetoken.googleapis.com") ||
+    (url.hostname.includes("googleapis.com") && url.pathname.includes("/v4/spreadsheets")) ||
+    url.hostname.includes("script.google.com")
+  ) {
+    return;
   }
 
-  // Check if it's a dynamic CDN asset
+  // Dynamic CDN assets (Cache-first)
   const isDynamic = DYNAMIC_URLS.some((domain) => url.hostname.includes(domain));
 
   if (isDynamic) {
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
-        if (cachedResponse) {
-          return cachedResponse;
-        }
+        if (cachedResponse) return cachedResponse;
         return fetch(event.request).then((networkResponse) => {
-          if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== "basic" && networkResponse.type !== "cors") {
+          if (
+            !networkResponse ||
+            networkResponse.status !== 200 ||
+            (networkResponse.type !== "basic" && networkResponse.type !== "cors")
+          ) {
             return networkResponse;
           }
           const responseToCache = networkResponse.clone();
@@ -83,12 +93,21 @@ self.addEventListener("fetch", (event) => {
         });
       })
     );
-  } else {
-    // Static assets (Cache-first strategy)
+    return;
+  }
+
+  // Same-origin static app shell: Network-first with cache fallback so updates roll out immediately
+  if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(event.request).then((response) => {
-        return response || fetch(event.request);
-      })
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request))
     );
   }
 });

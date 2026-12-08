@@ -52,9 +52,15 @@
       if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
         auth.signInWithRedirect(provider); // phones / strict browsers: full-page flow
       } else if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
-        errEl.textContent = code === "auth/unauthorized-domain"
-          ? "This website address is not authorised in Firebase (Authentication > Settings > Authorized domains)."
-          : "Sign-in failed. Please try again.";
+        if (code === "auth/unauthorized-domain") {
+          const isFile = location.protocol === "file:";
+          const host = location.hostname || location.origin;
+          errEl.innerHTML = isFile
+            ? `Google Sign-In cannot run from a <code>file://</code> URL. Open this page via <code>http://localhost</code> (e.g. Live Server) or your hosted site.`
+            : `<code>${host}</code> is not authorised in Firebase. <a href="https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:underline">Add it in Authentication &gt; Settings &gt; Authorized domains</a>.`;
+        } else {
+          errEl.textContent = "Sign-in failed. Please try again.";
+        }
       }
     });
   });

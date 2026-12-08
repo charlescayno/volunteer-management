@@ -15,6 +15,6 @@ const firebaseConfig = {
 
 // Admin sign-in gate for monitor.html / previous-logs.html (see SECURITY_SETUP.md).
 // Leave false until the admin user exists in Firebase Authentication, otherwise the admin pages will be locked.
-const ADMIN_GATE_ENABLED = true;
+const ADMIN_GATE_ENABLED = false;
 // Google accounts allowed into the admin pages (must match the emails in database.rules.json).
 const ADMIN_EMAILS = ["cfcayno@gmail.com"];

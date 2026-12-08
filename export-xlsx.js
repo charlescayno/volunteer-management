@@ -244,7 +244,7 @@ function buildLogsWorkbook(ExcelJSLib, entries, todayDate, now = new Date()) {
     const hs = wb.addWorksheet("Comms History", { views: [{ state: "frozen", ySplit: 2, showGridLines: false }] });
     hs.columns = hcols.map((c) => ({ width: c.width }));
     hs.mergeCells(1, 1, 1, hcols.length);
-    hs.getCell(1, 1).value = `Comms History (who used each comms code)   �   ${range}`;
+    hs.getCell(1, 1).value = `Comms History (who used each comms code)   ·   ${range}`;
     hs.getCell(1, 1).font = font({ size: 14, bold: true });
     hs.getRow(1).height = 26;
     const hh = hs.getRow(2);
@@ -259,7 +259,7 @@ function buildLogsWorkbook(ExcelJSLib, entries, todayDate, now = new Date()) {
       const br = hs.addRow([]);
       hs.mergeCells(br.number, 1, br.number, hcols.length);
       const b = br.getCell(1);
-      b.value = `${code}${g.segment ? "   �   " + g.segment : ""}   �   ${xlsxPlural(list.length, "volunteer")}   �   ${xlsxPlural(list.reduce((s, p) => s + p.count, 0), "use")}`;
+      b.value = `${code}${g.segment ? "   ·   " + g.segment : ""}   ·   ${xlsxPlural(list.length, "volunteer")}   ·   ${xlsxPlural(list.reduce((s, p) => s + p.count, 0), "use")}`;
       b.font = font({ bold: true, size: 11 }); b.fill = fill(C.banner);
       b.alignment = { vertical: "middle", indent: 1 }; br.height = 22;
       list.forEach((p, i) => {
